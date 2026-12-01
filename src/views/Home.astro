@@ -4,6 +4,8 @@
 // where it stands relative to the text (data-side), and the readout naming it (data-label).
 import { getCollection } from 'astro:content';
 import CertIcon from '../components/CertIcon.astro';
+import Education from '../components/Education.astro';
+import Experience from '../components/Experience.astro';
 import Stage from '../layouts/Stage.astro';
 import { entrySlug, formatMonth, inLang, localize, readingTime, useTranslations, type Lang } from '../i18n/ui';
 import { site } from '../lib/site';
@@ -20,20 +22,7 @@ const [pitchBefore, pitchAfter] = site.pitch[lang].split(site.pitchEmphasis[lang
 const now = site.experience.find((e) => e.current);
 const pad = (n: number) => String(n).padStart(2, '0');
 
-// The path: each job next to the degree it ran alongside (apprenticeships), newest first
-const ym = (s: string) => Number(s.slice(0, 4)) + (Number(s.slice(5, 7)) - 1) / 12;
-const overlaps = (a: { start: string; end?: string }, b: { start: string; end?: string }) =>
-  ym(a.start) < (b.end ? ym(b.end) : Infinity) && ym(b.start) < (a.end ? ym(a.end) : Infinity);
-type Work = (typeof site.experience)[number];
-type School = (typeof site.education)[number];
-const groups: { work?: Work; school?: School }[] = site.experience.map((work) => ({
-  work,
-  school: site.education.find((school) => overlaps(work, school)),
-}));
-for (const school of site.education) {
-  if (!groups.some((g) => g.school === school)) groups.push({ school });
-}
-groups.sort((a, b) => ym((b.work ?? b.school)!.start) - ym((a.work ?? a.school)!.start));
+// Steps of the path sculpture, one per job and degree
 const timeline = [
   ...site.experience.map(({ id, start, end, emblem }) => ({ id, lane: 'work', start, end, emblem })),
   ...site.education.map(({ id, start, end, emblem }) => ({ id, lane: 'school', start, end, emblem })),
@@ -51,7 +40,6 @@ const copy = {
     status: { live: 'live', wip: 'in progress' },
     scope: { prod: 'production', lab: 'lab', side: 'side project' },
     path: 'path',
-    alternance: 'apprenticeship: the job and the degree at the same time',
     contact: 'contact',
   },
   fr: {
@@ -62,7 +50,6 @@ const copy = {
     status: { live: 'en ligne', wip: 'en cours' },
     scope: { prod: 'production', lab: 'lab', side: 'projet perso' },
     path: 'parcours',
-    alternance: 'alternance : l’entreprise et l’école en même temps',
     contact: 'contact',
   },
 }[lang];
@@ -166,7 +153,7 @@ const copy = {
     </div>
   </section>
 
-  <!-- ───────── Path: work and school side by side, one row per apprenticeship ───────── -->
+  <!-- ───────── Path ───────── -->
   <section
     data-shape="path"
     data-side="right"
@@ -175,64 +162,15 @@ const copy = {
     class="relative pt-4 pb-24 sm:pt-8 sm:pb-32"
   >
     <div class="over-scene wrap">
-      <div class="max-w-2xl font-rounded 2xl:max-w-3xl">
-        <div class="hidden grid-cols-2 gap-10 md:grid" data-reveal>
-          <p class="label">{t('home.experience')}</p>
-          <p class="label">{t('home.education')}</p>
+      <div class="max-w-lg space-y-12 xl:max-w-xl 2xl:max-w-2xl">
+        <div data-reveal>
+          <p class="label mb-5">{t('home.experience')}</p>
+          <Experience lang={lang} />
         </div>
-        <ol class="mt-4" aria-label={copy.path}>
-          {
-            groups.map((group) => (
-              <li class="border-t border-line py-6 last:border-b" data-reveal>
-                {group.work && group.school && (
-                  <p class="label mb-4 flex items-center gap-2">
-                    <span class="h-px w-4 bg-accent" />
-                    {copy.alternance}
-                  </p>
-                )}
-                <ul class="relative grid gap-6 md:grid-cols-2 md:gap-10">
-                  {group.work && group.school && (
-                    <span
-                      aria-hidden="true"
-                      class="absolute inset-y-1 left-1/2 hidden border-l border-dashed border-faint md:block"
-                    />
-                  )}
-                  {group.work && (
-                    <li
-                      data-shape={`path:${group.work.id}`}
-                      data-side="right"
-                      data-label={`${group.work.company} · ${group.work.period[lang]}`}
-                    >
-                      <p class="label md:hidden">{t('home.experience')}</p>
-                      <p class="text-lg leading-snug font-bold">{group.work.role[lang]}</p>
-                      <p class="text-base font-medium text-muted">{group.work.company}</p>
-                      <p class="mt-0.5 text-sm text-muted">{group.work.period[lang]}</p>
-                      {group.work.details && (
-                        <p class="mt-2 text-[15px] leading-relaxed text-muted">{group.work.details[lang]}</p>
-                      )}
-                    </li>
-                  )}
-                  {group.school && (
-                    <li
-                      data-shape={`path:${group.school.id}`}
-                      data-side="right"
-                      data-label={`${group.school.school} · ${group.school.period}`}
-                      class:list={[!group.work && 'md:col-start-2']}
-                    >
-                      <p class="label md:hidden">{t('home.education')}</p>
-                      <p class="text-lg leading-snug font-bold">{group.school.degree[lang]}</p>
-                      <p class="text-base font-medium text-muted">{group.school.school}</p>
-                      <p class="mt-0.5 text-sm text-muted">{group.school.period}</p>
-                      {group.school.details && (
-                        <p class="mt-2 text-[15px] leading-relaxed text-muted">{group.school.details[lang]}</p>
-                      )}
-                    </li>
-                  )}
-                </ul>
-              </li>
-            ))
-          }
-        </ol>
+        <div data-reveal>
+          <p class="label mb-5">{t('home.education')}</p>
+          <Education lang={lang} />
+        </div>
       </div>
     </div>
   </section>

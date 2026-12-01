@@ -46,7 +46,7 @@ const POSES: Record<string, Omit<Pose, 'x'>> = {
   cloud: { y: 1.7, z: 10.5, lookY: 2.25, fov: 40, rain: 0.012, sky: 0, spin: 0.05 },
   cert: { y: 1.7, z: 8.4, lookY: 1.95, fov: 38, rain: 0, sky: 0, spin: 0 },
   project: { y: 1.9, z: 9.2, lookY: 1.75, fov: 38, rain: 0, sky: 0, spin: 0.1 },
-  path: { y: 2.7, z: 7.6, lookY: 1.05, fov: 38, rain: 0, sky: 0, spin: 0 },
+  path: { y: 2.5, z: 9.4, lookY: 1.55, fov: 38, rain: 0, sky: 0, spin: 0 },
   writing: { y: 2, z: 9.2, lookY: 1.7, fov: 38, rain: 0, sky: 0, spin: 0.06 },
   rain: { y: 1.1, z: 10, lookY: 2.4, fov: 42, rain: 0.55, sky: 1, spin: 0.02 },
 };
@@ -367,7 +367,7 @@ class Stage {
       const wrapped = Math.atan2(Math.sin(this.spinAngle), Math.cos(this.spinAngle));
       this.spinAngle = wrapped * Math.exp(-1.2 * dt);
     }
-    const sway = turns ? 0 : Math.sin(this.clock * 0.32) * (id.startsWith('cert') ? 0.28 : id.startsWith('path') ? 0.12 : 0.42);
+    const sway = turns ? 0 : Math.sin(this.clock * 0.32) * (id.startsWith('cert') ? 0.28 : id.startsWith('path') ? 0.22 : 0.42);
     particles.spin.value = this.spinAngle + sway;
     this.raycaster.setFromCamera(new THREE.Vector2(pointer.tx, -pointer.ty), camera);
     if (this.raycaster.ray.intersectPlane(this.plane, this.hit)) particles.pointer.value.copy(this.hit);

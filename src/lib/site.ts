@@ -4,7 +4,7 @@ type Localized = Record<Lang, string>;
 export type CertIconName = 'aws' | 'terraform' | 'kubernetes';
 /** Symbol the home sculpture draws for a step of the path */
 export type Emblem = 'gauge' | 'agents' | 'loop' | 'code';
-/** start and end are YYYY-MM, used to lay the steps out on the timeline; no end = ongoing */
+/** start (YYYY-MM) orders the steps of the path sculpture; no end = ongoing */
 type Span = { id: string; start: string; end?: string; emblem: Emblem };
 
 export const site = {
@@ -63,10 +63,10 @@ export const site = {
     {
       degree: { en: 'Bachelor’s in Software Engineering', fr: 'Bachelor Développement Informatique' },
       school: 'Sup de Vinci',
-      period: '2025 - 2026',
+      period: '2026',
       id: 'bachelor',
-      start: '2025-10',
-      end: '2026-09',
+      start: '2026-01',
+      end: '2026-12',
       emblem: 'code',
       details: {
         en: 'Back-end architecture, Python, Git, CI/CD, Docker, React.',

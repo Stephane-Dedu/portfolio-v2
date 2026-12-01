@@ -1,40 +1,22 @@
-// The path as a sculpture: two lanes running through time into the depth of the room, work
-// on the left and school on the right (like the two columns of the text). The past comes
-// toward the viewer, what is ahead recedes into the fog.
-// Each step of the path is a slab on its lane, a little higher than the one before; what is
-// past is solid, what is still ahead is only outlined. Where a job and a degree run at the
-// same time (an apprenticeship), stitches tie the two lanes together, and a thin column
-// marks today. Each step carries its emblem; the step being read gets a large one floating
-// above it and its slab lights up.
+// The path as a sculpture: a staircase, one step per job and degree in the order they
+// started, each step a little higher than the one before and carrying its emblem. The step
+// being read lights up and a large version of its emblem floats above it.
 //
-// Points are split in two groups that keep their index ranges in every variant: the
-// structure (identical positions in all variants, only its shading changes) and the emblems.
-// Morphing from one step to another then only moves the emblem points.
+// Points are split in two groups that keep their index ranges in every variant: the stairs
+// (same positions in all variants, only their shading changes) and the emblems. Moving from
+// one step to another then only moves the emblem points.
 
 import type { Emblem } from '../lib/site';
-import { Cloud, extrude, raster, rng, type Shape, type Sink } from './shapes';
+import { box, Cloud, extrude, raster, rng, type Shape, type Sink } from './shapes';
 
 export type Step = { id: string; lane: 'work' | 'school'; start: string; end?: string; emblem: Emblem };
 
-const LENGTH = 6.2; // timeline length, world units
-// Laid out with time along x and lanes along z, then turned so time runs into the room
-const LANE_Z = { work: 0.62, school: -0.62 };
-/** (time, height, lane) → world: lanes to x (work on the left), time away from the viewer */
-const turn = (x: number, y: number, z: number): [number, number, number] => [-z, y, -x];
-const DEPTH = 0.6;
-const BASE = { work: 0.42, school: 0.72 }; // first slab height on each lane
-const RISE = 0.42; // each later step on a lane stands this much higher
-const STRUCTURE = 0.7; // share of points for the structure
+const WIDTH = 0.95; // one step
+const DEPTH = 1;
+const FIRST = 0.35; // height of the first step
+const RISE = 0.5; // each step stands this much higher than the previous one
+const STRUCTURE = 0.72; // share of points for the stairs
 const TAU = Math.PI * 2;
-
-const year = (ym: string) => {
-  const [y, m] = ym.split('-').map(Number);
-  return y + ((m || 1) - 1) / 12;
-};
-const today = () => {
-  const d = new Date();
-  return d.getFullYear() + d.getMonth() / 12 + d.getDate() / 365;
-};
 
 // ---------- Emblems, drawn in a unit box: base at y = 0, about 1 tall, facing +z ----------
 
@@ -140,124 +122,36 @@ const emblem = (kind: Emblem, count: number, r: () => number, out: Sink, font: s
 // ---------- The sculpture ----------
 
 export function timelineShape(n: number, steps: Step[], active: string | null, font: string): Shape {
-  const r = rng(808);
-  const now = today();
-  const t0 = Math.min(...steps.map((s) => year(s.start))) - 0.15;
-  const t1 = Math.max(...steps.map((s) => (s.end ? year(s.end) : now + 1)), now + 0.6) + 0.15;
-  const x = (t: number) => ((t - (t0 + t1) / 2) / (t1 - t0)) * LENGTH;
-  const xNow = x(now);
+  const r = rng(505);
+  // Oldest first; a degree before the job that started the same month
+  const ordered = [...steps].sort((a, b) => a.start.localeCompare(b.start) || (a.lane === 'school' ? -1 : 1));
+  const count = ordered.length;
+  const x0 = -((count - 1) * WIDTH) / 2;
 
-  // Heights: each step a little higher than the previous one on its lane
-  const laid = steps.map((s) => ({ ...s, from: year(s.start), to: s.end ? year(s.end) : t1 }));
-  const height = new Map<string, number>();
-  for (const lane of ['work', 'school'] as const) {
-    laid
-      .filter((s) => s.lane === lane)
-      .sort((a, b) => a.from - b.from)
-      .forEach((s, i) => height.set(s.id, BASE[lane] + i * RISE));
-  }
-  const top = Math.max(...height.values());
-
-  // ---------- Structure: same points in every variant, only the shading follows the focus ----------
-  const cloud = new Cloud();
-  const structure: Sink = { add: (x, y, z, s) => cloud.add(...turn(x, y, z), s) };
-  const lit = (id: string) => (id === active ? 1.3 : active ? 0.6 : 0.75);
-  for (const s of laid) {
-    const h = height.get(s.id)!;
-    const z0 = LANE_Z[s.lane];
-    const xa = x(s.from) + 0.025;
-    const xb = x(s.to) - 0.025;
-    const pastEnd = Math.min(xb, xNow);
-    // Past: a solid slab, denser on its edges
-    if (pastEnd > xa) slab(structure, r, xa, pastEnd, h, z0, lit(s.id), 9000, 0.35);
-    // Ahead: only the outline, dim
-    if (xb > Math.max(xa, xNow)) slab(structure, r, Math.max(xa, xNow), xb, h, z0, lit(s.id) * 0.45, 1500, 1);
-  }
-  // Stitches where a job and a degree run at the same time
-  const work = laid.filter((s) => s.lane === 'work');
-  const school = laid.filter((s) => s.lane === 'school');
-  for (const w of work) {
-    for (const sc of school) {
-      const a = Math.max(w.from, sc.from);
-      const b = Math.min(w.to, sc.to);
-      if (b <= a) continue;
-      const hw = height.get(w.id)!;
-      const hs = height.get(sc.id)!;
-      const on = w.id === active || sc.id === active;
-      for (let xs = x(a) + 0.08; xs < x(b) - 0.04; xs += 0.15) {
-        const ahead = xs > xNow;
-        const per = ahead ? 45 : 110;
-        for (let k = 0; k < per; k++) {
-          const u = r();
-          const y = hw + (hs - hw) * u + 4 * 0.3 * u * (1 - u);
-          const z = LANE_Z.work - DEPTH / 2 + (LANE_Z.school + DEPTH / 2 - (LANE_Z.work - DEPTH / 2)) * u;
-          structure.add(xs + (r() - 0.5) * 0.015, y, z, (on ? 1.15 : 0.7) * (ahead ? 0.45 : 1));
-        }
-      }
-    }
-  }
-  // Today: a thin column between the lanes, with a ring at its top
-  for (let k = 0; k < 2600; k++) {
-    if (r() < 0.75) structure.add(xNow + (r() - 0.5) * 0.02, r() * (top + 0.9), (r() - 0.5) * 0.02, 1.1);
-    else {
-      const a = r() * TAU;
-      structure.add(xNow + Math.cos(a) * 0.09, top + 0.9, Math.sin(a) * 0.09, 1.2);
-    }
-  }
-  // Years: a short rung on the floor between the lanes
-  for (let yr = Math.ceil(t0); yr <= t1; yr++) {
-    for (let k = 0; k < 220; k++) structure.add(x(yr) + (r() - 0.5) * 0.012, 0.01, (r() - 0.5) * 0.5, 0.65);
-  }
-
-  // ---------- Emblems: small on their slabs, the focused one large above its own ----------
   const S = Math.round(n * STRUCTURE);
   const E = n - S;
+  const stairs = new Cloud();
   const emblems = new Cloud();
-  let focus: [number, number, number] = [0, 0, 0];
-  for (const s of laid) {
-    const h = height.get(s.id)!;
-    const xa = x(s.from);
-    const xb = Math.min(x(s.to), Math.max(xNow, xa + 0.6));
-    const cx = (xa + xb) / 2;
-    const z0 = LANE_Z[s.lane];
-    if (s.id === active) {
-      focus = turn(cx, 0, z0);
-      emblem(s.emblem, Math.round(E * 0.62), r, emblems, font, turn(cx, top + 0.55, z0), 1.05, 1.25);
+  ordered.forEach((step, i) => {
+    const x = x0 + i * WIDTH;
+    const h = FIRST + i * RISE;
+    const on = step.id === active;
+    const shade = on ? 1.3 : active ? 0.55 : 0.4 + (i / Math.max(1, count - 1)) * 0.35;
+    // Same number of candidates for every variant, so the stairs never move
+    box(stairs, r, 22000, x, h / 2, 0, WIDTH * 0.97, h, DEPTH, shade, 0.55);
+    if (on) {
+      emblem(step.emblem, Math.round(E * 0.6), r, emblems, font, [x, h + 0.45, 0], 0.85, 1.25);
     } else {
-      const share = active ? (E * 0.38) / Math.max(1, laid.length - 1) : E / laid.length;
-      emblem(s.emblem, Math.round(share), r, emblems, font, turn(cx, h + 0.03, z0), active ? 0.36 : 0.5, active ? 0.6 : 0.85);
+      const share = active ? (E * 0.4) / Math.max(1, count - 1) : E / count;
+      emblem(step.emblem, Math.round(share), r, emblems, font, [x, h + 0.03, 0], active ? 0.42 : 0.55, active ? 0.65 : 0.9);
     }
-  }
+  });
 
-  return compose([cloud.finish(S, r), emblems.finish(E, r)], focus);
-}
-
-/** Points on a slab: top and the face toward the viewer carry most of them. */
-function slab(out: Sink, r: () => number, xa: number, xb: number, h: number, z0: number, shade: number, perUnit: number, edge: number) {
-  const w = xb - xa;
-  const count = Math.round(perUnit * w * (h + DEPTH));
-  // top, the two long sides, the near end (faces the viewer once turned), the far end
-  const faces = [w * DEPTH * 1.3, w * h * 0.55, w * h * 0.55, h * DEPTH * 1.2, h * DEPTH * 0.5];
-  const total = faces.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < count; i++) {
-    let u = r();
-    let v = r();
-    if (r() < edge) r() < 0.5 ? (u = Math.round(u)) : (v = Math.round(v));
-    let pick = r() * total;
-    let face = 0;
-    while ((pick -= faces[face]) > 0 && face < faces.length - 1) face++;
-    switch (face) {
-      case 0: out.add(xa + u * w, h, z0 - DEPTH / 2 + v * DEPTH, shade * 1.15); break;
-      case 1: out.add(xa + u * w, v * h, z0 + DEPTH / 2, shade * 0.75); break;
-      case 2: out.add(xa + u * w, v * h, z0 - DEPTH / 2, shade * 0.75); break;
-      case 3: out.add(xa, v * h, z0 - DEPTH / 2 + u * DEPTH, shade); break;
-      default: out.add(xb, v * h, z0 - DEPTH / 2 + u * DEPTH, shade * 0.55);
-    }
-  }
+  return compose([stairs.finish(S, r), emblems.finish(E, r)]);
 }
 
 /** Concatenate groups, each already sorted by height, so each keeps its index range. */
-function compose(parts: Shape[], focus: [number, number, number]): Shape {
+function compose(parts: Shape[]): Shape {
   const n = parts.reduce((a, p) => a + p.shade.length, 0);
   const pos = new Float32Array(n * 3);
   const shade = new Float32Array(n);
@@ -267,5 +161,5 @@ function compose(parts: Shape[], focus: [number, number, number]): Shape {
     shade.set(p.shade, o);
     o += p.shade.length;
   }
-  return { pos, shade, focus };
+  return { pos, shade };
 }
