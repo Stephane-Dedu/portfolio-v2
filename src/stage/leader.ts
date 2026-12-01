@@ -29,7 +29,7 @@ export class Leader {
     this.line.setAttribute('stroke-width', '1');
     svg.append(this.line);
     this.label = document.createElement('span');
-    this.label.className = 'ui over-scene absolute top-0 left-0 whitespace-nowrap text-fg';
+    this.label.className = 'label over-scene absolute top-0 left-0 whitespace-nowrap text-fg';
     root.append(svg, this.label);
   }
 

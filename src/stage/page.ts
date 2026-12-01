@@ -68,11 +68,6 @@ export function startPage() {
       el.closest('a')?.addEventListener('pointerenter', run);
     });
 
-    // The scroll cue fades as soon as the page moves
-    gsap.to('[data-scroll-cue]', {
-      opacity: 0,
-      scrollTrigger: { trigger: document.body, start: 'top top', end: '+=200', scrub: true },
-    });
   }
 
   // The stage: three.js and its shaders only load once the page has settled

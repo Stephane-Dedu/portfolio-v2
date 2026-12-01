@@ -68,6 +68,8 @@ export class Particles {
   readonly push = uniform(0);
   readonly size = uniform(0.02);
   readonly light = uniform(1); // stage light level, for the intro
+  readonly tint = uniform(new THREE.Color(1, 1, 1));
+  readonly tintAmount = uniform(0);
   readonly shaftCenter = uniform(new THREE.Vector3(0, 0, 0));
 
   // TSL typings are stricter than the runtime: storage buffers are kept loosely typed
@@ -145,7 +147,7 @@ export class Particles {
         // The pointer parts the particles
         const away = p.sub(u.pointer);
         const dp = length(away);
-        acc.addAssign(away.div(dp.add(1e-4)).mul(u.push.mul(smoothstep(0.7, 0, dp))));
+        acc.addAssign(away.div(dp.add(1e-4)).mul(u.push.mul(smoothstep(0.45, 0, dp))));
         v.addAssign(acc.mul(u.dt));
         p.addAssign(v.mul(u.dt));
         // The floor holds them
@@ -192,7 +194,7 @@ export class Particles {
     });
     const glint = Fn(() => step(hash(float(instanceIndex).add(u.clock.mul(12).floor().mul(7.13))), 0.012));
 
-    const albedo = vec3(0.7, 0.78, 0.92);
+    const albedo = mix(vec3(0.7, 0.78, 0.92), u.tint, u.tintAmount);
     material.colorNode = Fn(() => {
       const d = uv().sub(0.5).mul(2);
       const rr = dot(d, d);
@@ -202,7 +204,8 @@ export class Particles {
       const rim = smoothstep(0.55, 1, rr).mul(0.35);
       const shaft = inShaft();
       const light = float(0.04).add(key.mul(mix(float(0.25), float(1.15), shaft))).mul(mix(float(0.55), float(1.25), shade)).mul(u.light);
-      const base = albedo.mul(light).add(vec3(0.42, 0.55, 1).mul(rim).mul(u.light));
+      // Brand-colored marks keep some color in the shadows, or the tone curve greys them out
+      const base = albedo.mul(light).add(vec3(0.42, 0.55, 1).mul(rim).mul(u.light)).add(u.tint.mul(u.tintAmount).mul(0.22).mul(u.light));
       // Glints, and points in flight between two shapes, run past 1 so the bloom takes them
       const flight = smoothstep(1.2, 4.5, speed).mul(smoothstep(1.5, 3, velocity.y.negate()).oneMinus());
       return vec4(base.add(glint().mul(shaft).mul(2.6)).add(vec3(0.55, 0.7, 1.4).mul(flight)), 1);

@@ -1,7 +1,11 @@
 ---
-// Layout of the overhauled pages: dark stage, the 3D scene fixed behind the content.
-import '@fontsource-variable/geist';
-import '@fontsource-variable/geist-mono';
+// Layout of the overhauled pages: the 3D stage fixed behind the content, with the type,
+// colors and alignment of the original site.
+import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/eczar';
+import '@fontsource/m-plus-rounded-1c/latin-400.css';
+import '@fontsource/m-plus-rounded-1c/latin-500.css';
+import '@fontsource/m-plus-rounded-1c/latin-700.css';
 import '../styles/stage.css';
 import { localize, otherLang, unlocalize, useTranslations, type Lang } from '../i18n/ui';
 import { site } from '../lib/site';
@@ -27,7 +31,7 @@ const other = otherLang(lang);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
-    <meta name="theme-color" content="#060709" />
+    <meta name="theme-color" content="#0c0c0d" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -41,21 +45,31 @@ const other = otherLang(lang);
   <body class="min-h-dvh overflow-x-clip">
     <a
       href="#main"
-      class="ui sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-fg focus:px-3 focus:py-2 focus:text-bg"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded focus:bg-fg focus:px-3 focus:py-2 focus:text-bg"
       >{t('skip')}</a
     >
 
-    <!-- Content scrolling under the bar fades into the stage color -->
-    <div aria-hidden="true" class="pointer-events-none fixed inset-x-0 top-0 z-30 h-28 bg-linear-to-b from-bg via-bg/75 to-transparent"></div>
-    <header class="pointer-events-none fixed inset-x-0 top-0 z-40">
-      <div class="pointer-events-auto mx-auto flex h-16 max-w-[1440px] items-center justify-between px-5 sm:px-8">
-        <a href={localize(lang, '/')} class="ui text-fg!" aria-label={site.domain}>
-          sdedu<span class="text-faint">.</span>cloud
+    <!-- Content scrolling under the bar fades into the page color -->
+    <div
+      aria-hidden="true"
+      class="pointer-events-none fixed inset-x-0 top-0 z-30 h-24 bg-linear-to-b from-bg from-40% via-bg/85 to-transparent"
+    >
+    </div>
+    <header class="fixed inset-x-0 top-0 z-40">
+      <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <a href={localize(lang, '/')} class="font-mono text-sm tracking-tight" aria-label={site.domain}>
+          sdedu<span class="text-muted">.cloud</span>
         </a>
-        <nav class="flex items-center gap-5 sm:gap-7" aria-label={lang === 'fr' ? 'Navigation' : 'Main'}>
-          <a href={localize(lang, '/projects')} class="ui link-line hover:text-fg">{t('nav.projects')}</a>
-          <a href={localize(lang, '/blog')} class="ui link-line hover:text-fg">{t('nav.blog')}</a>
-          <a href={alternates[other]} class="ui link-line hover:text-fg" hreflang={other} lang={other}>{other}</a>
+        <nav class="flex items-center gap-5 font-mono text-sm" aria-label={lang === 'fr' ? 'Navigation' : 'Main'}>
+          <a href={localize(lang, '/projects')} class="text-muted transition-colors hover:text-fg">{t('nav.projects')}</a>
+          <a href={localize(lang, '/blog')} class="text-muted transition-colors hover:text-fg">{t('nav.blog')}</a>
+          <a
+            href={alternates[other]}
+            class="text-muted uppercase transition-colors hover:text-fg"
+            hreflang={other}
+            lang={other}
+            aria-label={t('nav.lang')}>{other}</a
+          >
         </nav>
       </div>
     </header>

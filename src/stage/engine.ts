@@ -33,13 +33,16 @@ import { Tracker, type Target } from './tracker';
 import { Leader } from './leader';
 import { World } from './world';
 
-const BG = 0x060709;
+const BG = 0x0c0c0d;
 const DEG = Math.PI / 180;
 
 /** Camera pose per kind of block. Pan puts the sculpture beside the text. */
 type Pose = { x: number; y: number; z: number; lookY: number; fov: number; rain: number; sky: number; spin: number };
+
+/** Brand colors the particles take for each certification mark */
+const BRAND: Record<string, number> = { kubernetes: 0x3d74ea, aws: 0xff9d1a, terraform: 0x9f6fe0 };
 const POSES: Record<string, Omit<Pose, 'x'>> = {
-  cloud: { y: 1.7, z: 10.5, lookY: 2.25, fov: 40, rain: 0.06, sky: 0, spin: 0.05 },
+  cloud: { y: 1.7, z: 10.5, lookY: 2.25, fov: 40, rain: 0.012, sky: 0, spin: 0.05 },
   cert: { y: 1.7, z: 8.4, lookY: 1.95, fov: 38, rain: 0, sky: 0, spin: 0 },
   project: { y: 1.9, z: 9.2, lookY: 1.75, fov: 38, rain: 0, sky: 0, spin: 0.1 },
   path: { y: 2.6, z: 9.6, lookY: 1.45, fov: 38, rain: 0, sky: 0, spin: 0.08 },
@@ -68,15 +71,17 @@ class Stage {
   private pending: Target | null = null;
   private pendingSince = 0;
   private count = 0;
-  private font = '"Geist Mono Variable", monospace';
+  private font = '"JetBrains Mono Variable", monospace';
   private posts = document.querySelectorAll('[data-shape="writing"] li').length;
 
   // Levers the timelines move; the loop reads them every frame
   private lever: Pose = { x: 0, ...POSES.cloud };
   private spinAngle = 0;
-  private pointer = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, moved: 0 };
+  private pointer = { x: 0, y: 0, tx: 0, ty: 0, moved: 0 };
   private bloomStrength: { value: number } = { value: 0.85 };
-  private grain = uniform(0.022);
+  private grain = uniform(0.012);
+  // Darkens the half of the frame the text sits on: -1 text on the left, 1 on the right
+  private scrim = uniform(0);
   private clock = 0;
   private last = 0;
   private frameTimes: number[] = [];
@@ -130,6 +135,11 @@ class Stage {
       // Vignette into the stage color
       const d = length(screenUV.sub(0.5).mul(vec2(1.25, 1)));
       c.mulAssign(pow(float(1).sub(smoothstep(0.3, 0.95, d)), 0.75));
+      // Scrim under the text column, so the copy keeps its contrast over the scene
+      const x = screenUV.x;
+      const left = this.scrim.negate().max(0).mul(smoothstep(0.62, 0.08, x));
+      const right = this.scrim.max(0).mul(smoothstep(0.38, 0.92, x));
+      c.mulAssign(float(1).sub(left.add(right).mul(0.62)));
       // Grain, strongest in the midtones, refreshed at 24 fps
       const n = hash(screenCoordinate.x.add(screenCoordinate.y.mul(1931.7)).add(frame.mul(97.3)))
         .add(hash(screenCoordinate.y.add(screenCoordinate.x.mul(719.3)).add(frame.mul(13.1))))
@@ -220,6 +230,18 @@ class Stage {
     const pose = this.poseFor(target);
     gsap.to(this.lever, { ...pose, duration: instant ? 0 : 2, ease: 'power3.inOut', overwrite: true });
     gsap.to(this.particles.rain, { value: pose.rain, duration: instant ? 0 : 1.2, overwrite: true });
+    // Text on the far side of the sculpture gets a scrim; none on narrow screens or centered blocks
+    const narrow = window.innerWidth < 900;
+    const scrim = narrow ? 0 : target.side === 'right' ? -1 : target.side === 'left' ? 1 : target.shape === 'cloud' ? -0.75 : 0;
+    gsap.to(this.scrim, { value: scrim, duration: instant ? 0 : 1.6, ease: 'power2.inOut', overwrite: true });
+    // Certification marks take their brand color
+    const [kind, icon] = target.shape.split(':');
+    const brand = kind === 'cert' ? BRAND[icon] : undefined;
+    if (brand !== undefined) {
+      const c = new THREE.Color(brand);
+      gsap.to(this.particles.tint.value, { r: c.r, g: c.g, b: c.b, duration: instant ? 0 : 0.6, overwrite: true });
+    }
+    gsap.to(this.particles.tintAmount, { value: brand === undefined ? 0 : 1, duration: instant ? 0 : 0.9, overwrite: true });
     gsap.to(this.particles.rainFromSky, { value: pose.sky, duration: instant ? 0 : 0.6, overwrite: true });
   }
 
@@ -304,25 +326,22 @@ class Stage {
 
   private step(dt: number) {
     const { camera, lever, particles, world, pointer } = this;
-    // Pointer: eased, with a little bank into fast moves
-    const px = pointer.x;
+    // Pointer: eased, so the camera only drifts
     pointer.x += (pointer.tx - pointer.x) * (1 - Math.exp(-2.5 * dt));
     pointer.y += (pointer.ty - pointer.y) * (1 - Math.exp(-2.5 * dt));
-    pointer.vx = dt > 0 ? (pointer.x - px) / dt : 0;
     pointer.moved *= Math.exp(-1.5 * dt);
     const shape = (v: number) => v * (0.5 + 0.5 * v * v);
 
     // Camera: level, with a vertical lens shift to frame the lever height (verticals stay
     // vertical, like an architecture shot), swung around a pivot by the pointer
-    const yaw = shape(pointer.x) * 4 * DEG;
-    const pitch = shape(pointer.y) * 2.5 * DEG;
+    const yaw = shape(pointer.x) * 1.2 * DEG;
+    const pitch = shape(pointer.y) * 0.7 * DEG;
     const look = new THREE.Vector3(lever.x, lever.y, 0);
     const offset = new THREE.Vector3(0, 0, lever.z);
     offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw);
     offset.applyAxisAngle(new THREE.Vector3(1, 0, 0), pitch);
     camera.position.copy(look).add(offset);
     camera.lookAt(look);
-    camera.rotateZ(Math.tanh(pointer.vx / 2) * 1.2 * DEG);
     const shift = (lever.lookY - lever.y) / (lever.z * Math.tan((lever.fov * DEG) / 2));
     const w = this.canvas.clientWidth || 1;
     const h = this.canvas.clientHeight || 1;
@@ -341,7 +360,7 @@ class Stage {
     particles.spin.value = this.spinAngle + sway;
     this.raycaster.setFromCamera(new THREE.Vector2(pointer.tx, -pointer.ty), camera);
     if (this.raycaster.ray.intersectPlane(this.plane, this.hit)) particles.pointer.value.copy(this.hit);
-    particles.push.value = 9 * pointer.moved;
+    particles.push.value = 2.2 * pointer.moved;
     particles.clock.value = this.clock;
     particles.dt.value = Math.min(dt, 1 / 30);
     world.clock.value = this.clock;

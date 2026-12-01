@@ -1,33 +1,61 @@
 @import "tailwindcss";
 
-/* The overhauled pages: a dark stage with the 3D scene behind the content.
-   Geist for text, Geist Mono for the interface chrome. */
+/* The overhauled pages: the 3D stage behind the content, with the type and colors of the
+   original site (dark theme): Eczar for titles, Wremena (or its serif fallback) for text,
+   JetBrains Mono for labels, M PLUS Rounded for certifications and experience. */
+
+/* Wremena (Roman Gornitsky / Temporary State), free from type.tmpstate.net.
+   Files go in public/fonts/wremena/; until then the serif fallback is used. */
+@font-face {
+  font-family: "Wremena";
+  src: url("/fonts/wremena/Wremena-Light.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Wremena";
+  src: url("/fonts/wremena/Wremena-Regular.woff2") format("woff2");
+  font-weight: 500 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Wremena";
+  src: url("/fonts/wremena/Wremena-Bold.woff2") format("woff2");
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
-  --bg: #060709;
-  --fg: #e7e9ed;
-  --muted: #8a909a;
-  --faint: #4b5059;
-  --line: rgb(231 233 237 / 0.09);
-  --line-strong: rgb(231 233 237 / 0.18);
-  --accent: #9cb7ff;
-  --live: #63e0a3;
-  --wip: #f2c46d;
+  --bg: #0c0c0d;
+  --surface: #131315;
+  --fg: #ececea;
+  --muted: #9a9a93;
+  --faint: #5e5e57;
+  --line: #242427;
+  --accent: #8197ff;
+  --ok: #3ccf7a;
+  --wip: #e8b85a;
   color-scheme: dark;
 }
 
 @theme inline {
   --color-bg: var(--bg);
+  --color-surface: var(--surface);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
   --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
   --color-accent: var(--accent);
-  --color-live: var(--live);
+  --color-ok: var(--ok);
   --color-wip: var(--wip);
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Wremena", "Iowan Old Style", Georgia, serif;
+  --font-serif: "Wremena", "Iowan Old Style", Georgia, serif;
+  --font-display: "Eczar Variable", Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  --font-rounded: "M PLUS Rounded 1c", ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
@@ -39,56 +67,42 @@ html {
 
 body {
   font-family: var(--font-sans);
-  font-feature-settings: "ss01", "cv11";
-}
-
-::selection {
-  background: var(--accent);
-  color: var(--bg);
+  font-variant-ligatures: none;
 }
 
 @layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
   :focus-visible {
-    outline: 1px solid var(--accent);
-    outline-offset: 4px;
-    border-radius: 2px;
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 }
 
+::selection {
+  background: var(--fg);
+  color: var(--bg);
+}
+
 @layer components {
-  /* Interface chrome: small mono caps */
-  .ui {
+  .label {
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    line-height: 1.4;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
     color: var(--muted);
   }
 
-  /* Thin rule that draws itself in (scaleX animated by the page script) */
-  .rule {
-    height: 1px;
-    background: var(--line-strong);
-    transform-origin: left;
-  }
-
-  /* Text over the scene: a halo in the stage color keeps it readable without a panel */
+  /* Text over the scene: a halo in the page color keeps it readable without a panel */
   .over-scene {
     text-shadow:
       0 0 1px var(--bg),
-      0 0 6px var(--bg),
-      0 0 18px rgb(6 7 9 / 0.85);
-  }
-
-  /* Link with a line that grows under it */
-  .link-line {
-    background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px;
-    transition: background-size 400ms cubic-bezier(0.2, 0.7, 0.1, 1);
-  }
-  .link-line:hover,
-  .link-line:focus-visible {
-    background-size: 100% 1px;
+      0 0 4px var(--bg),
+      0 0 10px var(--bg),
+      0 0 22px rgb(12 12 13 / 0.9);
   }
 }
 
