@@ -36,7 +36,9 @@ const nav = (name: string) => (section === name ? 'text-fg' : 'text-muted transi
     <meta name="theme-color" content="#0c0c0d" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="alternate" hreflang="en" href={new URL(alternates.en, Astro.site)} />
     <link rel="alternate" hreflang="fr" href={new URL(alternates.fr, Astro.site)} />
     <link rel="alternate" hreflang="x-default" href={new URL(alternates.en, Astro.site)} />
