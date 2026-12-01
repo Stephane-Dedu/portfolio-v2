@@ -7,7 +7,7 @@ import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
-import { attachDots } from './dots';
+import { attachMarker } from './marker';
 
 gsap.registerPlugin(ScrollTrigger, SplitText, ScrambleTextPlugin);
 
@@ -71,9 +71,9 @@ export function startPage() {
 
   }
 
-  // Stippled hover marker on the lists tied to the sculpture (mouse only)
+  // Hover marker on the lists tied to the sculpture: one dot that flows between entries (mouse only)
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    document.querySelectorAll<HTMLElement>('[data-dots]').forEach(attachDots);
+    document.querySelectorAll<HTMLElement>('[data-marker]').forEach(attachMarker);
   }
 
   // The stage: three.js and its shaders only load once the page has settled

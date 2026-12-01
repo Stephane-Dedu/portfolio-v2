@@ -132,7 +132,7 @@ body {
   }
 }
 
-/* Lists tied to the sculpture: a stipple marks the hovered entry (stage/dots.ts) and the
+/* Lists tied to the sculpture: a dot marks the hovered entry (stage/marker.ts) and the
    others step back. Styles go on the children: the li's own opacity belongs to the reveal
    animation. */
 @media (hover: hover) {
