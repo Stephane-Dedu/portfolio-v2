@@ -147,6 +147,22 @@ const copy = {
     </div>
   </section>
 
+  <!-- ───────── Path ───────── -->
+  <section data-shape="path" data-side="right" data-label={copy.path} class="relative pt-4 pb-24 sm:pt-8 sm:pb-32">
+    <div class="over-scene wrap">
+      <div class="max-w-lg space-y-12 xl:max-w-xl 2xl:max-w-2xl">
+        <div data-reveal>
+          <p class="label mb-5">{t('home.experience')}</p>
+          <Experience lang={lang} />
+        </div>
+        <div data-reveal>
+          <p class="label mb-5">{t('home.education')}</p>
+          <Education lang={lang} />
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ───────── Projects ───────── -->
   <section class="relative" aria-labelledby="projects-title">
     <div class="over-scene wrap">
@@ -227,22 +243,6 @@ const copy = {
         );
       })
     }
-  </section>
-
-  <!-- ───────── Path ───────── -->
-  <section data-shape="path" data-side="right" data-label={copy.path} class="relative py-24 sm:py-32">
-    <div class="over-scene wrap">
-      <div class="max-w-lg space-y-12 xl:max-w-xl 2xl:max-w-2xl">
-        <div data-reveal>
-          <p class="label mb-5">{t('home.experience')}</p>
-          <Experience lang={lang} />
-        </div>
-        <div data-reveal>
-          <p class="label mb-5">{t('home.education')}</p>
-          <Education lang={lang} />
-        </div>
-      </div>
-    </div>
   </section>
 
   <!-- ───────── Writing ───────── -->
