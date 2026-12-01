@@ -5,6 +5,7 @@ import react from '@astrojs/react';
 import mdx from '@astrojs/mdx';
 import expressiveCode from 'astro-expressive-code';
 import tailwindcss from '@tailwindcss/vite';
+import modulePreload from './integrations/module-preload.mjs';
 
 // https://astro.build/config
 export default defineConfig({
@@ -37,6 +38,7 @@ export default defineConfig({
     }),
     mdx(),
     react(),
+    modulePreload(),
   ],
   vite: {
     plugins: [tailwindcss()],

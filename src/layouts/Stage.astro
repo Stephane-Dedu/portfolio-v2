@@ -7,6 +7,8 @@ import '@fontsource/m-plus-rounded-1c/latin-400.css';
 import '@fontsource/m-plus-rounded-1c/latin-500.css';
 import '@fontsource/m-plus-rounded-1c/latin-700.css';
 import '../styles/stage.css';
+// The titles' font, fetched with the page instead of after the stylesheet: the title lines wait for it
+import eczarLatin from '@fontsource-variable/eczar/files/eczar-latin-wght-normal.woff2?url';
 import { localize, otherLang, unlocalize, useTranslations, type Lang } from '../i18n/ui';
 import { site } from '../lib/site';
 
@@ -34,6 +36,7 @@ const nav = (name: string) => (section === name ? 'text-fg' : 'text-muted transi
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <meta name="theme-color" content="#0c0c0d" />
+    <link rel="preload" href={eczarLatin} as="font" type="font/woff2" crossorigin />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />

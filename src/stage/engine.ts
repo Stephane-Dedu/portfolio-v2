@@ -94,21 +94,33 @@ class Stage {
   private plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   private hit = new THREE.Vector3();
 
+  // ?webgl forces the WebGL 2 backend, to check the fallback
+  private forceWebGL = new URLSearchParams(location.search).has('webgl');
+
   constructor(
     private canvas: HTMLCanvasElement,
     private labels: HTMLElement,
   ) {
-    // ?webgl forces the WebGL 2 backend, to check the fallback
-    const forceWebGL = new URLSearchParams(location.search).has('webgl');
+    const { forceWebGL } = this;
     this.renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL });
   }
 
   async start() {
     const { renderer, scene, camera } = this;
-    await renderer.init();
-    const webgpu = Boolean((renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend);
     const small = matchMedia('(max-width: 767px), (pointer: coarse)').matches;
-    this.count = small ? 16384 : webgpu ? 98304 : 65536;
+    const countFor = (webgpu: boolean) => (small ? 16384 : webgpu ? 98304 : 65536);
+    // The GPU device takes a moment to come up: build the first sculpture meanwhile (the
+    // biggest piece of CPU work here), sized for the backend we expect, and again if it differs
+    const ready = renderer.init();
+    this.count = countFor('gpu' in navigator && !this.forceWebGL);
+    this.shapeFor(this.tracker.current());
+    await ready;
+    const webgpu = Boolean((renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend);
+    if (countFor(webgpu) !== this.count) {
+      this.count = countFor(webgpu);
+      this.shapes.clear();
+      this.marks.clear();
+    }
     this.canvas.dataset.backend = webgpu ? 'webgpu' : 'webgl2';
     this.canvas.dataset.particles = String(this.count);
 
@@ -229,6 +241,8 @@ class Stage {
       .to(particles.gravity, { value: 0, duration: 1.6, ease: 'power2.out' }, 0.9)
       .to(particles.stiffness, { value: 40, duration: 2.2, ease: 'power3.inOut' }, 0.7)
       .to(particles.churn, { value: 2.4, duration: 2, ease: 'power2.out' }, 1.2);
+    // Played faster than written: the room is up in about 2.4 s instead of 3.6 s
+    tl.timeScale(1.5);
   }
 
   private poseFor(target: Target): Pose {
