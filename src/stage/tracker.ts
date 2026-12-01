@@ -36,11 +36,13 @@ export class Tracker {
 
   /** The block the stage should follow right now. */
   current(): Target {
-    if (this.hovered) return this.hovered;
+    if (this.hovered?.el.getClientRects().length) return this.hovered;
     const mid = window.innerHeight * 0.5;
     let best = this.items[0];
     let bestDistance = Infinity;
     for (const item of this.items) {
+      // Filtered out (hidden): not a candidate
+      if (!item.el.getClientRects().length) continue;
       const r = item.el.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) continue;
       // Distance from the middle line to the block (0 when the line crosses it)

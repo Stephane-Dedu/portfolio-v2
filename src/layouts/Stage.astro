@@ -23,6 +23,8 @@ const fullTitle = title ? `${title} · ${site.domain}` : `${site.name} · ${site
 const basePath = unlocalize(Astro.url.pathname);
 const alternates = { en: localize('en', basePath), fr: localize('fr', basePath) };
 const other = otherLang(lang);
+const section = basePath.split('/')[1] ?? '';
+const nav = (name: string) => (section === name ? 'text-fg' : 'text-muted transition-colors hover:text-fg');
 ---
 
 <!doctype html>
@@ -61,8 +63,14 @@ const other = otherLang(lang);
           sdedu<span class="text-muted">.cloud</span>
         </a>
         <nav class="flex items-center gap-5 font-mono text-sm" aria-label={lang === 'fr' ? 'Navigation' : 'Main'}>
-          <a href={localize(lang, '/projects')} class="text-muted transition-colors hover:text-fg">{t('nav.projects')}</a>
-          <a href={localize(lang, '/blog')} class="text-muted transition-colors hover:text-fg">{t('nav.blog')}</a>
+          <a
+            href={localize(lang, '/projects')}
+            class={nav('projects')}
+            aria-current={section === 'projects' ? 'page' : undefined}>{t('nav.projects')}</a
+          >
+          <a href={localize(lang, '/blog')} class={nav('blog')} aria-current={section === 'blog' ? 'page' : undefined}
+            >{t('nav.blog')}</a
+          >
           <a
             href={alternates[other]}
             class="text-muted uppercase transition-colors hover:text-fg"

@@ -6,6 +6,7 @@ import { getCollection } from 'astro:content';
 import CertIcon from '../components/CertIcon.astro';
 import Education from '../components/Education.astro';
 import Experience from '../components/Experience.astro';
+import StageCanvas from '../components/StageCanvas.astro';
 import Stage from '../layouts/Stage.astro';
 import { entrySlug, formatMonth, inLang, localize, readingTime, useTranslations, type Lang } from '../i18n/ui';
 import { site } from '../lib/site';
@@ -61,14 +62,7 @@ const copy = {
 ---
 
 <Stage lang={lang}>
-  <!-- The 3D stage: fixed behind everything, decorative -->
-  <div
-    aria-hidden="true"
-    class="pointer-events-none fixed inset-0 -z-10 max-md:mask-[linear-gradient(to_bottom,#000_0%,#000_34%,rgb(0_0_0/0.28)_58%,rgb(0_0_0/0.28)_100%)]"
-  >
-    <canvas data-stage class="size-full opacity-0 transition-opacity duration-[1600ms]"></canvas>
-    <div data-stage-labels class="absolute inset-0 overflow-hidden"></div>
-  </div>
+  <StageCanvas />
 
   <!-- ───────── Hero ───────── -->
   <section data-shape="cloud" data-side="center" data-label={site.domain} class="relative flex min-h-[86svh] items-center">

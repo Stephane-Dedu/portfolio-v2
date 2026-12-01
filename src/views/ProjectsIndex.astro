@@ -1,8 +1,12 @@
 ---
+// Projects: the list over the 3D stage. Each project is a list entry tied to its sculpture:
+// the one being read or hovered stands in the light on the right, the dot marks it in the
+// margin. The architecture sketches and the technology filter stay.
 import { getCollection } from 'astro:content';
-import Base from '../layouts/Base.astro';
-import ProjectRow from '../components/ProjectRow.astro';
-import { inLang, useTranslations, type Lang } from '../i18n/ui';
+import ProjectDiagram from '../components/ProjectDiagram.astro';
+import StageCanvas from '../components/StageCanvas.astro';
+import Stage from '../layouts/Stage.astro';
+import { entrySlug, inLang, localize, useTranslations, type Lang } from '../i18n/ui';
 
 interface Props {
   lang: Lang;
@@ -12,30 +16,150 @@ const t = useTranslations(lang);
 
 const projects = inLang(await getCollection('projects'), lang).sort((a, b) => a.data.order - b.data.order);
 const tags = [...new Set(projects.flatMap((p) => p.data.tags))].sort((a, b) => a.localeCompare(b));
+const pad = (n: number) => String(n).padStart(2, '0');
+const scope = {
+  en: { prod: 'production', lab: 'lab', side: 'side project' },
+  fr: { prod: 'production', lab: 'lab', side: 'projet perso' },
+}[lang];
+const live = lang === 'fr' ? 'en ligne' : 'live';
 ---
 
-<Base lang={lang} title={t('projects.title')} description={t('projects.description')}>
-  <section class="mx-auto max-w-6xl px-4 pt-14 sm:px-6 sm:pt-20">
-    <p class="label">{projects.length} {t('projects.count')}</p>
-    <h1 class="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">{t('projects.title')}</h1>
-    <p class="mt-4 max-w-xl text-lg leading-relaxed text-muted">{t('projects.intro')}</p>
+<Stage lang={lang} title={t('projects.title')} description={t('projects.description')}>
+  <StageCanvas />
 
-    <div class="mt-10 flex flex-wrap gap-1.5" role="group" aria-label={t('projects.filter')}>
-      <button type="button" data-filter="" aria-pressed="true" class="filter label">{t('projects.all')}</button>
-      {
-        tags.map((tag) => (
-          <button type="button" data-filter={tag} aria-pressed="false" class="filter label">
-            {tag}
-          </button>
-        ))
-      }
-    </div>
+  <section class="relative pt-28 pb-24 sm:pt-32">
+    <div class="over-scene wrap">
+      <div class="w-full md:w-1/2 lg:w-[46%] 2xl:w-[42%]">
+        <p class="label" data-reveal>{projects.length} {t('projects.count')}</p>
+        <h1 data-split class="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">{t('projects.title')}</h1>
+        <p class="mt-4 max-w-xl text-lg leading-relaxed text-muted" data-reveal>{t('projects.intro')}</p>
 
-    <div class="mt-6">
-      {projects.map((project) => <ProjectRow project={project} lang={lang} />)}
+        <div class="mt-8 flex flex-wrap gap-1.5" role="group" aria-label={t('projects.filter')} data-reveal>
+          <button type="button" data-filter="" aria-pressed="true" class="filter label">{t('projects.all')}</button>
+          {
+            tags.map((tag) => (
+              <button type="button" data-filter={tag} aria-pressed="false" class="filter label">
+                {tag}
+              </button>
+            ))
+          }
+        </div>
+
+        <div data-marker class="relative isolate mt-10">
+          <ul data-hover-list class="border-b border-line">
+            {
+              projects.map((project, i) => {
+                const p = project.data;
+                const slug = entrySlug(project.id);
+                const href = localize(lang, `/projects/${slug}`);
+                return (
+                  <li
+                    data-shape={`project:${slug}`}
+                    data-side="right"
+                    data-label={`${pad(i + 1)} · ${p.title}`}
+                    data-tags={p.tags.join('|')}
+                    class="border-t border-line py-10"
+                    data-reveal
+                  >
+                    <article>
+                      <p class="label flex flex-wrap gap-x-3 gap-y-1">
+                        <span class="text-fg">
+                          {pad(i + 1)} / {pad(projects.length)}
+                        </span>
+                        <span class="inline-flex items-center gap-1.5">
+                          <span class:list={['size-1.5 rounded-full', p.status === 'live' ? 'bg-ok' : 'bg-wip']} />
+                          {p.status === 'live' ? live : t('card.wip')}
+                        </span>
+                        <span>{scope[p.scope]}</span>
+                        <span>{p.year}</span>
+                      </p>
+                      <h2
+                        data-marker-anchor
+                        class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl"
+                        style={`view-transition-name: project-${slug}`}
+                      >
+                        <a href={href} class="transition-colors hover:text-accent">
+                          {p.title}
+                        </a>
+                      </h2>
+                      <p class="mt-4 text-lg leading-relaxed text-muted">{p.summary}</p>
+
+                      <ul class="mt-6 space-y-2 border-t border-line pt-5 font-rounded">
+                        {p.facts.map((fact) => (
+                          <li class="flex gap-3 text-[15px] leading-snug text-fg/90">
+                            <span class="mt-[0.6em] h-px w-3 shrink-0 bg-accent" />
+                            {fact}
+                          </li>
+                        ))}
+                      </ul>
+
+                      <dl class="mt-6 grid gap-4 sm:grid-cols-3">
+                        {(['problem', 'decision', 'result'] as const).map((key) => (
+                          <div>
+                            <dt class="label">{t(`story.${key}`)}</dt>
+                            <dd class="mt-1.5 text-[15px] leading-relaxed text-muted">{p.story[key]}</dd>
+                          </div>
+                        ))}
+                      </dl>
+
+                      <figure class="mt-8">
+                        <a href={href} tabindex="-1" aria-hidden="true" class="block opacity-90 transition-opacity hover:opacity-100">
+                          <ProjectDiagram slug={slug} />
+                        </a>
+                        <figcaption class="label mt-3 border-t border-line pt-2">
+                          {t('row.fig')} · {p.title}
+                        </figcaption>
+                      </figure>
+
+                      <p class="label mt-6 flex flex-wrap gap-x-3 gap-y-1">
+                        {p.tags.map((tag) => (
+                          <span>{tag}</span>
+                        ))}
+                      </p>
+                      <p class="mt-5 flex flex-wrap gap-x-5 gap-y-2 font-mono text-sm">
+                        <a href={href} class="text-fg transition-colors hover:text-accent">
+                          {t('row.read')} →
+                        </a>
+                        {p.links.map((link) => (
+                          <a href={link.href} target="_blank" rel="noopener" class="text-muted transition-colors hover:text-fg">
+                            {link.label} ↗
+                          </a>
+                        ))}
+                      </p>
+                    </article>
+                  </li>
+                );
+              })
+            }
+          </ul>
+        </div>
+      </div>
     </div>
   </section>
-</Base>
+
+  <script>
+    import { startPage } from '../stage/page';
+    startPage();
+
+    // Technology filter: hide the projects that don't use the picked tag
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-tags]')];
+    const apply = (filter: string) => {
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
+      rows.forEach((row) => {
+        row.hidden = Boolean(filter) && !(row.dataset.tags ?? '').split('|').includes(filter);
+      });
+    };
+    buttons.forEach((button) =>
+      button.addEventListener('click', () => {
+        const filter = button.dataset.filter ?? '';
+        if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.startViewTransition(() => apply(filter));
+        } else apply(filter);
+      }),
+    );
+  </script>
+</Stage>
 
 <style>
   .filter {
@@ -57,27 +181,3 @@ const tags = [...new Set(projects.flatMap((p) => p.data.tags))].sort((a, b) => a
     color: var(--bg);
   }
 </style>
-
-<script>
-  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
-  const cards = [...document.querySelectorAll<HTMLElement>('[data-tags]')];
-
-  const apply = (filter: string) => {
-    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
-    cards.forEach((card) => {
-      card.hidden = Boolean(filter) && !(card.dataset.tags ?? '').split('|').includes(filter);
-    });
-  };
-
-  buttons.forEach((button) =>
-    button.addEventListener('click', () => {
-      const filter = button.dataset.filter ?? '';
-      // Same-document view transition animates the grid reflow where supported
-      if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        document.startViewTransition(() => apply(filter));
-      } else {
-        apply(filter);
-      }
-    }),
-  );
-</script>

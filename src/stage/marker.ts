@@ -66,8 +66,10 @@ export function attachMarker(group: HTMLElement) {
   const anchor = (el: HTMLElement): Point => {
     const g = group.getBoundingClientRect();
     const r = el.getBoundingClientRect();
-    const first = (el.firstElementChild as HTMLElement | null)?.getBoundingClientRect() ?? r;
-    const line = Math.min(first.height, 34);
+    // Level with the entry's title if it marks one, else its first line
+    const head = el.querySelector<HTMLElement>('[data-marker-anchor]') ?? (el.firstElementChild as HTMLElement | null);
+    const first = head?.getBoundingClientRect() ?? r;
+    const line = Math.min(first.height, 48);
     return { x: r.left - g.left + pad - GAP, y: first.top - g.top + line / 2 };
   };
 

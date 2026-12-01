@@ -281,10 +281,11 @@ class Stage {
       this.pendingSince = now;
     }
     if (now - this.pendingSince < 140) return;
-    // Moving between items of one list (certifications, steps of the path) only changes the
-    // hovered part: no room dip, and the leader glides instead of redrawing
+    // Moving between entries of one list (certifications, steps of the path, the projects
+    // page) only changes the hovered part: no room dip, and the leader glides instead of redrawing
     const family = (t: Target) => t.shape.split(':')[0];
-    const within = this.target !== null && family(this.target) === family(next) && ['cert', 'path'].includes(family(next));
+    const within =
+      this.target !== null && family(this.target) === family(next) && this.target.el.tagName === 'LI' && next.el.tagName === 'LI';
     this.target = next;
     this.pending = null;
     this.particles.setShape(this.shapeFor(next), this.clock);
