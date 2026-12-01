@@ -29,6 +29,7 @@ import {
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { Particles, particleSize } from './particles';
 import { buildShape, type Shape } from './shapes';
+import type { Step } from './timeline';
 import { Tracker, type Target } from './tracker';
 import { Leader } from './leader';
 import { World } from './world';
@@ -45,7 +46,7 @@ const POSES: Record<string, Omit<Pose, 'x'>> = {
   cloud: { y: 1.7, z: 10.5, lookY: 2.25, fov: 40, rain: 0.012, sky: 0, spin: 0.05 },
   cert: { y: 1.7, z: 8.4, lookY: 1.95, fov: 38, rain: 0, sky: 0, spin: 0 },
   project: { y: 1.9, z: 9.2, lookY: 1.75, fov: 38, rain: 0, sky: 0, spin: 0.1 },
-  path: { y: 2.6, z: 9.6, lookY: 1.45, fov: 38, rain: 0, sky: 0, spin: 0.08 },
+  path: { y: 2.7, z: 7.6, lookY: 1.05, fov: 38, rain: 0, sky: 0, spin: 0 },
   writing: { y: 2, z: 9.2, lookY: 1.7, fov: 38, rain: 0, sky: 0, spin: 0.06 },
   rain: { y: 1.1, z: 10, lookY: 2.4, fov: 42, rain: 0.55, sky: 1, spin: 0.02 },
 };
@@ -73,6 +74,7 @@ class Stage {
   private count = 0;
   private font = '"JetBrains Mono Variable", monospace';
   private posts = document.querySelectorAll('[data-shape="writing"] li').length;
+  private timeline: Step[] = JSON.parse(document.querySelector<HTMLElement>('[data-timeline]')?.dataset.timeline ?? '[]');
 
   // Levers the timelines move; the loop reads them every frame
   private lever: Pose = { x: 0, ...POSES.cloud };
@@ -185,7 +187,7 @@ class Stage {
   private shapeFor(target: Target) {
     let shape = this.shapes.get(target.shape);
     if (!shape) {
-      shape = buildShape(target.shape, this.count, this.font, this.posts);
+      shape = buildShape(target.shape, this.count, this.font, this.posts, this.timeline);
       this.shapes.set(target.shape, shape);
       let top = 0;
       for (let i = 1; i < shape.pos.length; i += 3) top = Math.max(top, shape.pos[i]);
@@ -233,6 +235,10 @@ class Stage {
     const pose = this.poseFor(target);
     gsap.to(this.lever, { ...pose, duration: instant ? 0 : 2, ease: 'power3.inOut', overwrite: true });
     gsap.to(this.particles.rain, { value: pose.rain, duration: instant ? 0 : 1.2, overwrite: true });
+    // A long sculpture (the path) slides so the part in focus comes under the light
+    const [fx, , fz] = this.shapeFor(target).focus ?? [0, 0, 0];
+    this.particles.pivot.value.set(fx, 0, fz);
+    gsap.to(this.particles.anchor.value, { x: -fx, z: -fz, duration: instant ? 0 : 1.6, ease: 'power3.inOut', overwrite: true });
     // Text on the far side of the sculpture gets a scrim; none on narrow screens or centered blocks
     const narrow = window.innerWidth < 900;
     const scrim = narrow ? 0 : target.side === 'right' ? -1 : target.side === 'left' ? 1 : target.shape === 'cloud' ? -0.75 : 0;
@@ -361,7 +367,7 @@ class Stage {
       const wrapped = Math.atan2(Math.sin(this.spinAngle), Math.cos(this.spinAngle));
       this.spinAngle = wrapped * Math.exp(-1.2 * dt);
     }
-    const sway = turns ? 0 : Math.sin(this.clock * 0.32) * (id.startsWith('cert') ? 0.28 : 0.42);
+    const sway = turns ? 0 : Math.sin(this.clock * 0.32) * (id.startsWith('cert') ? 0.28 : id.startsWith('path') ? 0.12 : 0.42);
     particles.spin.value = this.spinAngle + sway;
     this.raycaster.setFromCamera(new THREE.Vector2(pointer.tx, -pointer.ty), camera);
     if (this.raycaster.ray.intersectPlane(this.plane, this.hit)) particles.pointer.value.copy(this.hit);
@@ -385,6 +391,9 @@ class Stage {
       const pose = this.poseFor(next);
       Object.assign(this.lever, pose);
       this.particles.rain.value = 0;
+      const [fx, , fz] = this.shapeFor(next).focus ?? [0, 0, 0];
+      this.particles.pivot.value.set(fx, 0, fz);
+      this.particles.anchor.value.set(-fx, 0, -fz);
       this.leader.set(next.label, this.topOf(next), next.side, true);
     }
     this.step(0);

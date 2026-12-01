@@ -63,7 +63,7 @@ export class Leader {
     const p = this.point.set(0, this.top + 0.18, 0).project(camera);
     const x0 = ((p.x + 1) / 2) * width;
     const y0 = ((1 - p.y) / 2) * height;
-    if (!this.labelWidth) this.labelWidth = this.label.offsetWidth;
+    this.labelWidth = this.label.offsetWidth;
     // Go the other way when the readout would run off the screen
     const reach = RISE + RUN + 10 + this.labelWidth;
     let dir = this.dir;

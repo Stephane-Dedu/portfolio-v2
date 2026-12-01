@@ -58,6 +58,7 @@ export class Particles {
   readonly stagger = uniform(0.9);
   readonly spin = uniform(0);
   readonly anchor = uniform(new THREE.Vector3());
+  readonly pivot = uniform(new THREE.Vector3()); // the spin turns the shape around this point
   readonly rain = uniform(0); // share of particles raining
   readonly rainFromSky = uniform(0); // 1: drops fall from the ceiling, 0: from the shape
   readonly stiffness = uniform(40);
@@ -114,7 +115,8 @@ export class Particles {
       const g: any = mix(prevs.element(i).xyz, targets.element(i).xyz, switched);
       const c = cos(u.spin);
       const sn = sin(u.spin);
-      return vec3(g.x.mul(c).sub(g.z.mul(sn)), g.y, g.x.mul(sn).add(g.z.mul(c))).add(u.anchor);
+      const q = g.sub(u.pivot);
+      return vec3(q.x.mul(c).sub(q.z.mul(sn)), q.y, q.x.mul(sn).add(q.z.mul(c))).add(u.pivot).add(u.anchor);
     });
 
     this.update = Fn(() => {

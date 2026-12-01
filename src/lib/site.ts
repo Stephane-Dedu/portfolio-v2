@@ -2,6 +2,10 @@ import type { Lang } from '../i18n/ui';
 
 type Localized = Record<Lang, string>;
 export type CertIconName = 'aws' | 'terraform' | 'kubernetes';
+/** Symbol the home sculpture draws for a step of the path */
+export type Emblem = 'gauge' | 'agents' | 'loop' | 'code';
+/** start and end are YYYY-MM, used to lay the steps out on the timeline; no end = ongoing */
+type Span = { id: string; start: string; end?: string; emblem: Emblem };
 
 export const site = {
   name: 'Stéphane Dedu',
@@ -24,24 +28,52 @@ export const site = {
       company: 'Welcome to the Jungle',
       period: { en: 'Sep 2026 - present', fr: 'sept. 2026 - aujourd’hui' },
       current: true,
+      id: 'wttj',
+      start: '2026-09',
+      emblem: 'gauge',
     },
     {
       role: { en: 'Backend & Agentic developer (apprentice)', fr: 'Développeur Backend & Agentic (alternance)' },
       company: 'Swapn',
       period: { en: 'Oct 2025 - Sep 2026', fr: 'oct. 2025 - sept. 2026' },
+      id: 'swapn',
+      start: '2025-10',
+      end: '2026-09',
+      emblem: 'agents',
       details: {
         en: 'Async FastAPI microservices, PostgreSQL/pgvector, Redis, Celery and LLM agents on AWS Bedrock, deployed to Kubernetes with Helm, CI/CD and Prometheus monitoring. Bedrock costs cut by 40% (prompt caching, ElastiCache).',
         fr: 'Microservices FastAPI async, PostgreSQL/pgvector, Redis, Celery et agents LLM sur AWS Bedrock, déployés sur Kubernetes avec Helm, CI/CD et monitoring Prometheus. Coûts Bedrock réduits de 40 % (prompt caching, ElastiCache).',
       },
     },
-  ] as { role: Localized; company: string; period: Localized; details?: Localized; current?: boolean }[],
+  ] as ({ role: Localized; company: string; period: Localized; details?: Localized; current?: boolean } & Span)[],
   education: [
     {
       degree: { en: 'Master’s in DevOps, Cloud & Infrastructure', fr: 'Mastère DevOps, Cloud & Infrastructure' },
       school: 'Sup de Vinci',
       period: '2026 - 2028',
+      id: 'master',
+      start: '2026-09',
+      end: '2028-09',
+      emblem: 'loop',
+      details: {
+        en: 'Cloud providers, infrastructure as code, Kubernetes, monitoring (Grafana, Prometheus).',
+        fr: 'Cloud providers, infrastructure as code, Kubernetes, monitoring (Grafana, Prometheus).',
+      },
     },
-  ] as { degree: Localized; school: string; period: string }[],
+    {
+      degree: { en: 'Bachelor’s in Software Engineering', fr: 'Bachelor Développement Informatique' },
+      school: 'Sup de Vinci',
+      period: '2025 - 2026',
+      id: 'bachelor',
+      start: '2025-10',
+      end: '2026-09',
+      emblem: 'code',
+      details: {
+        en: 'Back-end architecture, Python, Git, CI/CD, Docker, React.',
+        fr: 'Architecture back-end, Python, Git, CI/CD, Docker, React.',
+      },
+    },
+  ] as ({ degree: Localized; school: string; period: string; details?: Localized } & Span)[],
   // Newest first. verify: public Credly page
   certs: [
     {

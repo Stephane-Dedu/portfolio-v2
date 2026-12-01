@@ -5,8 +5,12 @@
 
 import { CERT_ICONS } from '../lib/cert-icons';
 import type { CertIconName } from '../lib/site';
+import { timelineShape, type Step } from './timeline';
 
-export type Shape = { pos: Float32Array; shade: Float32Array };
+/** focus: the point of the shape to bring under the light, when it isn't the middle */
+export type Shape = { pos: Float32Array; shade: Float32Array; focus?: [number, number, number] };
+/** Anything points can be added to */
+export type Sink = { add(x: number, y: number, z: number, shade?: number): void };
 
 const TAU = Math.PI * 2;
 
@@ -22,7 +26,7 @@ export function rng(seed: number) {
 }
 
 /** Collects points, then resamples to exactly n and sorts by height. */
-class Cloud {
+export class Cloud {
   x: number[] = [];
   y: number[] = [];
   z: number[] = [];
@@ -52,7 +56,7 @@ class Cloud {
 // ---------- Box surfaces, the building block of the hard-edged sculptures ----------
 
 /** Points on the surface of a box, more of them along the edges so the volume reads. */
-function box(c: Cloud, r: () => number, count: number, cx: number, cy: number, cz: number, w: number, h: number, d: number, shade = 0.5, edge = 0.35) {
+export function box(c: Sink, r: () => number, count: number, cx: number, cy: number, cz: number, w: number, h: number, d: number, shade = 0.5, edge = 0.35) {
   const faces = [
     [w * h, 0],
     [w * h, 1],
@@ -137,7 +141,7 @@ export function cloudShape(n: number): Shape {
 
 // ---------- Marks from SVG paths: rasterized, then extruded into a slab ----------
 
-const raster = (draw: (ctx: CanvasRenderingContext2D) => void, size = 320) => {
+export const raster = (draw: (ctx: CanvasRenderingContext2D) => void, size = 320) => {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -159,7 +163,7 @@ const raster = (draw: (ctx: CanvasRenderingContext2D) => void, size = 320) => {
 };
 
 /** Extrude a rasterized mark: faces front and back, walls along its outline. */
-function extrude(c: Cloud, r: () => number, count: number, ras: ReturnType<typeof raster>, scale: number, depth: number, lift: number, shade = 0.6) {
+export function extrude(c: Sink, r: () => number, count: number, ras: ReturnType<typeof raster>, scale: number, depth: number, lift: number, shade = 0.6) {
   const { inked, edge, size } = ras;
   if (!inked.length) return;
   for (let i = 0; i < count; i++) {
@@ -364,36 +368,6 @@ function latticeShape(n: number, seed: number): Shape {
   return c.finish(n, r);
 }
 
-// ---------- Path: three steps rising, one per stage of the journey ----------
-
-function stepsShape(n: number): Shape {
-  const r = rng(505);
-  const c = new Cloud();
-  const steps = [
-    [-1.1, 0.35, 0.7],
-    [0, 1.05, 0.8],
-    [1.1, 1.85, 0.9],
-  ];
-  steps.forEach(([x, top, s], i) => {
-    box(c, r, Math.round(n * 0.3), x, top / 2, 0, 1, top, 1, 0.4 + i * 0.15, 0.55);
-    // A beacon floating over each step
-    for (let k = 0; k < n * 0.03; k++) {
-      const a = r() * TAU;
-      const u = r() * 2 - 1;
-      const rad = 0.12;
-      c.add(x + rad * Math.sqrt(1 - u * u) * Math.cos(a), top + 0.45 + rad * u, rad * Math.sqrt(1 - u * u) * Math.sin(a), s + 0.1);
-    }
-  });
-  // The line climbing through the beacons
-  for (let k = 0; k < n * 0.06; k++) {
-    const t = r();
-    const x = -1.1 + t * 2.2;
-    const y = 0.8 + t * 1.5 + Math.sin(t * Math.PI) * 0.1;
-    c.add(x, y, 0, 0.9);
-  }
-  return c.finish(n, r);
-}
-
 // ---------- Writing: sheets fanned out in the air, lines of text on them ----------
 
 function sheetsShape(n: number, count: number): Shape {
@@ -455,7 +429,7 @@ const PROJECTS: Record<string, (n: number) => Shape> = {
 };
 
 /** Build the shape a section asks for with its data-shape attribute. */
-export function buildShape(id: string, n: number, font: string, posts: number): Shape {
+export function buildShape(id: string, n: number, font: string, posts: number, timeline: Step[] = []): Shape {
   const [kind, a, b] = id.split(':');
   switch (kind) {
     case 'cert':
@@ -463,7 +437,7 @@ export function buildShape(id: string, n: number, font: string, posts: number): 
     case 'project':
       return (PROJECTS[a] ?? ((m: number) => latticeShape(m, a.length * 97)))(n);
     case 'path':
-      return stepsShape(n);
+      return timelineShape(n, timeline, a ?? null, font);
     case 'writing':
       return sheetsShape(n, posts);
     case 'rain':
