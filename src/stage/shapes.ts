@@ -7,8 +7,11 @@ import { CERT_ICONS } from '../lib/cert-icons';
 import type { CertIconName } from '../lib/site';
 import { timelineShape, type Step } from './timeline';
 
-/** focus: the point of the shape to bring under the light, when it isn't the middle */
-export type Shape = { pos: Float32Array; shade: Float32Array; focus?: [number, number, number] };
+/**
+ * focus: the point of the shape to bring under the light, when it isn't the middle.
+ * mark: where the leader line starts, when it isn't the top of the shape.
+ */
+export type Shape = { pos: Float32Array; shade: Float32Array; focus?: [number, number, number]; mark?: [number, number, number] };
 /** Anything points can be added to */
 export type Sink = { add(x: number, y: number, z: number, shade?: number): void };
 

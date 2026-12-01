@@ -65,7 +65,7 @@ class Stage {
   private particles!: Particles;
   private world!: World;
   private leader!: Leader;
-  private tops = new Map<string, number>();
+  private marks = new Map<string, [number, number, number]>();
   private tracker = new Tracker();
   private shapes = new Map<string, Shape>();
   private target: Target | null = null;
@@ -162,7 +162,7 @@ class Stage {
     await renderer.compileAsync(scene, camera);
     this.applyPose(this.target, true);
     this.leader = new Leader(this.labels);
-    this.leader.set(this.target.label, this.topOf(this.target), this.target.side, true);
+    this.leader.set(this.target.label, this.markOf(this.target), this.target.side, 'instant');
 
     if (this.reduce.matches) {
       this.world.level.value = 1;
@@ -179,10 +179,25 @@ class Stage {
 
   private grainFrame = uniform(0);
 
-  private topOf(target: Target) {
+  /** Where the leader line starts on this sculpture */
+  private markOf(target: Target) {
     this.shapeFor(target);
-    return this.tops.get(target.shape) ?? 3;
+    return this.marks.get(target.shape) ?? [0, 3, 0];
   }
+
+  /** From the sculpture's own space to the world: its spin around the pivot, then its slide */
+  private placeOnSculpture = (p: THREE.Vector3) => {
+    const { spin, pivot, anchor } = this.particles;
+    const c = Math.cos(spin.value);
+    const s = Math.sin(spin.value);
+    const qx = p.x - pivot.value.x;
+    const qz = p.z - pivot.value.z;
+    return p.set(
+      qx * c - qz * s + pivot.value.x + anchor.value.x,
+      p.y + anchor.value.y,
+      qx * s + qz * c + pivot.value.z + anchor.value.z,
+    );
+  };
 
   private shapeFor(target: Target) {
     let shape = this.shapes.get(target.shape);
@@ -191,7 +206,7 @@ class Stage {
       this.shapes.set(target.shape, shape);
       let top = 0;
       for (let i = 1; i < shape.pos.length; i += 3) top = Math.max(top, shape.pos[i]);
-      this.tops.set(target.shape, top);
+      this.marks.set(target.shape, shape.mark ?? [0, top + 0.18, 0]);
     }
     return shape;
   }
@@ -266,12 +281,16 @@ class Stage {
       this.pendingSince = now;
     }
     if (now - this.pendingSince < 140) return;
+    // Moving between items of one list (certifications, steps of the path) only changes the
+    // hovered part: no room dip, and the leader glides instead of redrawing
+    const family = (t: Target) => t.shape.split(':')[0];
+    const within = this.target !== null && family(this.target) === family(next) && ['cert', 'path'].includes(family(next));
     this.target = next;
     this.pending = null;
     this.particles.setShape(this.shapeFor(next), this.clock);
     this.applyPose(next);
-    this.change();
-    this.leader.set(next.label, this.topOf(next), next.side);
+    if (!within) this.change();
+    this.leader.set(next.label, this.markOf(next), next.side, within ? 'slide' : 'redraw');
   }
 
   /** Between two sculptures the room dips: LEDs drop out, the light sags, then all comes back; the floor rings. */
@@ -317,7 +336,7 @@ class Stage {
     this.follow(now);
     this.step(dt);
     this.pipeline.render();
-    this.leader.update(this.camera, this.canvas.clientWidth, this.canvas.clientHeight);
+    this.leader.update(this.camera, this.canvas.clientWidth, this.canvas.clientHeight, this.placeOnSculpture);
   };
 
   /** Hold ~45 fps: lower resolution first, then the mirror, then the bloom. */
@@ -394,11 +413,11 @@ class Stage {
       const [fx, , fz] = this.shapeFor(next).focus ?? [0, 0, 0];
       this.particles.pivot.value.set(fx, 0, fz);
       this.particles.anchor.value.set(-fx, 0, -fz);
-      this.leader.set(next.label, this.topOf(next), next.side, true);
+      this.leader.set(next.label, this.markOf(next), next.side, 'instant');
     }
     this.step(0);
     this.renderer.compute(this.particles.settle);
     this.pipeline.render();
-    this.leader?.update(this.camera, this.canvas.clientWidth, this.canvas.clientHeight);
+    this.leader?.update(this.camera, this.canvas.clientWidth, this.canvas.clientHeight, this.placeOnSculpture);
   }
 }

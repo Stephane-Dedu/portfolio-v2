@@ -1,6 +1,7 @@
-// A leader line from the top of the sculpture to a small readout naming what it is:
-// up at 45°, then out toward the edge of the screen. On every change it retracts, the
-// readout decodes its new text, and the line draws itself out again.
+// A leader line from a point of the sculpture to a small readout naming what it is:
+// up at 45°, then out toward the edge of the screen. Changing sculpture, it retracts, the
+// readout decodes its new text, and the line draws itself out again; moving within the same
+// sculpture (a hovered step), it slides over to the new point instead.
 
 import { gsap } from 'gsap';
 import * as THREE from 'three/webgpu';
@@ -9,13 +10,16 @@ const RISE = 38;
 const RUN = 120;
 const NS = 'http://www.w3.org/2000/svg';
 
+export type LeaderMode = 'instant' | 'redraw' | 'slide';
+
 export class Leader {
   private line: SVGPolylineElement;
   private label: HTMLSpanElement;
   private drawn = { t: 0 };
   private text = '';
-  private top = 3;
   private dir = 1;
+  /** Where the line starts, in the sculpture's own space (before it turns) */
+  readonly at = new THREE.Vector3(0, 3, 0);
   private point = new THREE.Vector3();
   private labelWidth = 0;
 
@@ -33,34 +37,39 @@ export class Leader {
     root.append(svg, this.label);
   }
 
-  /** Point at a new sculpture: retract, decode the new text, draw out again. */
-  set(text: string, top: number, side: 'left' | 'right' | 'center', instant = false) {
-    this.top = top;
+  set(text: string, at: [number, number, number], side: 'left' | 'right' | 'center', mode: LeaderMode) {
     this.dir = side === 'left' ? -1 : 1;
-    if (text === this.text) return;
-    this.text = text;
-    const swap = () => {
-      if (instant) this.label.textContent = text;
-      else gsap.to(this.label, { duration: 0.7, scrambleText: { text, chars: '▪▫/\\_<>01#', speed: 0.6 } });
-      this.labelWidth = 0;
-    };
-    if (instant) {
-      swap();
+    const [x, y, z] = at;
+    const decode = () =>
+      gsap.to(this.label, { duration: 0.7, scrambleText: { text, chars: '▪▫/\\_<>01#', speed: 0.6 }, overwrite: true });
+
+    if (mode === 'instant') {
+      this.at.set(x, y, z);
+      this.label.textContent = text;
       this.drawn.t = 1;
-      return;
-    }
-    gsap
-      .timeline({ overwrite: true })
-      .to(this.drawn, { t: 0, duration: 0.28, ease: 'power2.in' })
-      .call(swap)
-      .to(this.drawn, { t: 1, duration: 0.75, ease: 'power3.out' }, '+=0.35');
+    } else if (mode === 'slide') {
+      // Same sculpture: keep the line drawn and glide to the new point
+      gsap.to(this.at, { x, y, z, duration: 0.9, ease: 'power3.inOut', overwrite: true });
+      if (text !== this.text) decode();
+    } else if (text !== this.text) {
+      gsap
+        .timeline({ overwrite: true })
+        .to(this.drawn, { t: 0, duration: 0.28, ease: 'power2.in' })
+        .call(() => {
+          this.at.set(x, y, z);
+          decode();
+        })
+        .to(this.drawn, { t: 1, duration: 0.75, ease: 'power3.out' }, '+=0.35');
+    } else this.at.set(x, y, z);
+    this.text = text;
   }
 
-  update(camera: THREE.Camera, width: number, height: number) {
+  /** `turn` maps the point from the sculpture's space to the world (its spin and slide). */
+  update(camera: THREE.Camera, width: number, height: number, turn: (p: THREE.Vector3) => THREE.Vector3) {
     const visible = width >= 900 && this.text;
     this.root.style.opacity = visible ? '1' : '0';
     if (!visible) return;
-    const p = this.point.set(0, this.top + 0.18, 0).project(camera);
+    const p = turn(this.point.copy(this.at)).project(camera);
     const x0 = ((p.x + 1) / 2) * width;
     const y0 = ((1 - p.y) / 2) * height;
     this.labelWidth = this.label.offsetWidth;

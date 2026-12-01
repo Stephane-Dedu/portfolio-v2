@@ -9,7 +9,7 @@ const { lang } = Astro.props;
 ---
 
 <div class="font-rounded">
-  <ul class="space-y-6" aria-label={lang === 'fr' ? 'Expérience' : 'Experience'}>
+  <ul data-hover-list class="space-y-6" aria-label={lang === 'fr' ? 'Expérience' : 'Experience'}>
     {
       site.experience.map((item) => (
         <li data-shape={`path:${item.id}`} data-side="right" data-label={`${item.company} · ${item.period[lang]}`}>

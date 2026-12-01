@@ -110,7 +110,7 @@ const copy = {
     <div class="over-scene wrap">
       <div class="max-w-md xl:max-w-lg 2xl:max-w-xl">
         <p class="label mb-4" data-reveal>{t('home.certifications')}</p>
-        <ul class="font-rounded" aria-label={t('home.certifications')}>
+        <ul data-hover-list class="font-rounded" aria-label={t('home.certifications')}>
           {
             site.certs.map((cert) => (
               <li
@@ -162,7 +162,7 @@ const copy = {
     class="relative pt-4 pb-24 sm:pt-8 sm:pb-32"
   >
     <div class="over-scene wrap">
-      <div class="max-w-lg space-y-12 xl:max-w-xl 2xl:max-w-2xl">
+      <div data-hover-group class="max-w-lg space-y-12 xl:max-w-xl 2xl:max-w-2xl">
         <div data-reveal>
           <p class="label mb-5">{t('home.experience')}</p>
           <Experience lang={lang} />

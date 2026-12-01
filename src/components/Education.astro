@@ -8,7 +8,7 @@ interface Props {
 const { lang } = Astro.props;
 ---
 
-<ul class="space-y-4 font-rounded" aria-label={lang === 'fr' ? 'Formation' : 'Education'}>
+<ul data-hover-list class="space-y-4 font-rounded" aria-label={lang === 'fr' ? 'Formation' : 'Education'}>
   {
     site.education.map((item) => (
       <li data-shape={`path:${item.id}`} data-side="right" data-label={`${item.school} · ${item.period}`}>

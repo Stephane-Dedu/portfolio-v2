@@ -2,9 +2,9 @@
 // started, each step a little higher than the one before and carrying its emblem. The step
 // being read lights up and a large version of its emblem floats above it.
 //
-// Points are split in two groups that keep their index ranges in every variant: the stairs
-// (same positions in all variants, only their shading changes) and the emblems. Moving from
-// one step to another then only moves the emblem points.
+// Every part keeps its own range of points in every variant: the stairs (same positions
+// everywhere, only the hovered step's shading changes) and each emblem. Moving from one step
+// to another then only moves the emblem that rises and the one that settles back.
 
 import type { Emblem } from '../lib/site';
 import { box, Cloud, extrude, raster, rng, type Shape, type Sink } from './shapes';
@@ -129,25 +129,30 @@ export function timelineShape(n: number, steps: Step[], active: string | null, f
   const x0 = -((count - 1) * WIDTH) / 2;
 
   const S = Math.round(n * STRUCTURE);
-  const E = n - S;
+  const per = Math.floor((n - S) / count);
   const stairs = new Cloud();
-  const emblems = new Cloud();
+  const emblems: Shape[] = [];
+  let mark: [number, number, number] | undefined;
   ordered.forEach((step, i) => {
     const x = x0 + i * WIDTH;
     const h = FIRST + i * RISE;
     const on = step.id === active;
-    const shade = on ? 1.3 : active ? 0.55 : 0.4 + (i / Math.max(1, count - 1)) * 0.35;
+    // Each step keeps its own shade whatever is hovered; only the hovered one lights up
+    const shade = on ? 1.8 : 0.4 + (i / Math.max(1, count - 1)) * 0.35;
     // Same number of candidates for every variant, so the stairs never move
     box(stairs, r, 22000, x, h / 2, 0, WIDTH * 0.97, h, DEPTH, shade, 0.55);
+    // Its own seed per emblem, so a resting emblem is drawn the same in every variant
+    const er = rng(900 + i);
+    const own = new Cloud();
+    const size = i === count - 1 ? n - S - per * (count - 1) : per;
     if (on) {
-      emblem(step.emblem, Math.round(E * 0.6), r, emblems, font, [x, h + 0.45, 0], 0.85, 1.25);
-    } else {
-      const share = active ? (E * 0.4) / Math.max(1, count - 1) : E / count;
-      emblem(step.emblem, Math.round(share), r, emblems, font, [x, h + 0.03, 0], active ? 0.42 : 0.55, active ? 0.65 : 0.9);
-    }
+      emblem(step.emblem, size, er, own, font, [x, h + 0.45, 0], 0.85, 1.25);
+      mark = [x, h + 0.45 + 0.95, 0];
+    } else emblem(step.emblem, size, er, own, font, [x, h + 0.03, 0], 0.45, 0.85);
+    emblems.push(own.finish(size, er));
   });
 
-  return compose([stairs.finish(S, r), emblems.finish(E, r)]);
+  return { ...compose([stairs.finish(S, r), ...emblems]), mark };
 }
 
 /** Concatenate groups, each already sorted by height, so each keeps its index range. */
