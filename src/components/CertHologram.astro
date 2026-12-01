@@ -1,0 +1,16 @@
+---
+// Canvas over the hero for the certification hologram (see scripts/cert-hologram.ts).
+// Purely decorative, desktop with a pointer only; it must be a direct child of the hero section.
+---
+
+<canvas
+  data-cert-hologram
+  aria-hidden="true"
+  class="pointer-events-none absolute inset-0 z-10 hidden size-full font-mono lg:block"></canvas>
+
+<script>
+  import { initCertHologram } from '../scripts/cert-hologram';
+
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-cert-hologram]');
+  if (canvas) initCertHologram(canvas);
+</script>

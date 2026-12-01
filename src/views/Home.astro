@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import CertBadges from '../components/CertBadges.astro';
+import CertHologram from '../components/CertHologram.astro';
 import CloudsBackground from '../components/clouds/CloudsBackground';
 import Education from '../components/Education.astro';
 import Experience from '../components/Experience.astro';
@@ -28,6 +29,7 @@ const button =
 <Base lang={lang}>
   <section class="relative isolate">
     <CloudsBackground client:only="react" />
+    <CertHologram />
     <div
       class="mx-auto grid max-w-6xl gap-12 px-4 pt-14 pb-14 sm:px-6 sm:pt-24 sm:pb-20 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10"
     >
@@ -59,7 +61,7 @@ const button =
       </div>
 
       <!-- Certifications float over the clouds: no border, no panel, a halo keeps the text readable -->
-      <div class="text-halo lg:pt-[8.5rem]">
+      <div class="text-halo lg:pt-[8.5rem]" data-cert-stage>
         <p class="label mb-3">{t('home.certifications')}</p>
         <CertBadges lang={lang} />
       </div>

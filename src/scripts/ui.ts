@@ -1,6 +1,7 @@
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { prefetchHall } from './prefetch-hall';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -52,3 +53,6 @@ document.querySelectorAll<HTMLElement>('.spotlight').forEach((el) =>
     el.style.setProperty('--my', `${event.clientY - rect.top}px`);
   }),
 );
+
+// Warm the cache with the blog's 3D hall while the reader is elsewhere
+prefetchHall();
