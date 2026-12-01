@@ -26,8 +26,8 @@ The code is the authority; the reference files explain it and carry the numbers.
 | `src/components/datacenter/*` | The hall: `scene.ts`, `materials.ts`, `layout.ts`, `glyphs.ts`, `Datacenter.tsx` |
 | `src/views/BlogIndex.astro`, `.dc-mask` in `src/styles/global.css`, `src/scripts/prefetch-hall.ts` | Hall mount, masks, chunk prefetch |
 
-When the working directory is not that repo, fetch the files from GitHub. The skill was written against commit `953c1e599de2a0807560ec09a4ed16bd97b6ec57`; read that version when the numbers below must match, `main` for the latest:
-`gh api "repos/Stephane-Dedu/portfolio-v2/contents/<path>?ref=953c1e599de2a0807560ec09a4ed16bd97b6ec57" -H "Accept: application/vnd.github.raw"`.
+When the working directory is not that repo, fetch the files from GitHub. The skill was written against commit `e25cfa89fbb5452d321a11908ede1b3eacbe371a`; read that version when the numbers below must match, `main` for the latest:
+`gh api "repos/Stephane-Dedu/portfolio-v2/contents/<path>?ref=e25cfa89fbb5452d321a11908ede1b3eacbe371a" -H "Accept: application/vnd.github.raw"`.
 
 Locked versions: three 0.187.0, gsap 3.15.0 (SplitText and ScrambleText ship in the free package), lenis 1.3.27, astro 7.4.1, tailwindcss 4.3.3, react 19.3.1. TSL moves fast between three releases: on another version, check `RenderPipeline`, `reflector`, `instancedArray`, `bloom` against that version's examples before copying.
 
@@ -41,7 +41,7 @@ Every value in the reference files serves one of these. Keep them when changing 
 4. **Text over the scene, no panels.** The sculpture is panned into the half without text, a **scrim** darkens the text half in post, and the copy carries a `text-shadow` halo in the page color (`.over-scene`).
 5. **Everything moves through eased levers.** GSAP tweens uniforms and a `lever` object; the frame loop reads them. Continuous follow uses frame-rate independent easing `1 - exp(-rate * dt)`.
 6. **The height-rank morph.** Every point cloud is sorted by height, so point k of one shape flies to point k of the next, the top leaves first with some randomness, and morphs flow instead of scrambling. Stage, hall glyphs and the 2D hologram all use it.
-7. **Enhancement only.** HTML is complete without JS or a GPU; the 3D loads when the page is idle; `prefers-reduced-motion` gets one settled still frame and no loop; a governor trades resolution, mirror and bloom for frame rate.
+7. **Enhancement only.** HTML is complete without JS or a GPU; the 3D code downloads with the page but starts only when the page is idle; `prefers-reduced-motion` gets one settled still frame and no loop; a governor trades resolution, mirror and bloom for frame rate.
 
 ## Rebuild the stage in another project
 
@@ -49,7 +49,7 @@ Do the steps in order; each ends on something you can see.
 
 1. **Dependencies and layout.** Install `three`, `gsap`, `lenis` (and the fonts). Build the dark layout, tokens and `.wrap` column from [reference/layout-and-type.md](reference/layout-and-type.md). Done when the page reads correctly with JS disabled.
 2. **Mount and contract.** Add the fixed canvas (`StageCanvas.astro`) and tag each block with `data-shape`, `data-side`, `data-label`. Port `tracker.ts` and log `tracker.current()` on scroll. Done when the logged target changes block by block and a hovered `li` wins.
-3. **Page choreography.** Port `page.ts` (Lenis on the GSAP ticker, reveals, SplitText titles, idle dynamic import of the engine). Done when titles slide up out of their masks and the engine chunk loads only after idle.
+3. **Page choreography.** Port `page.ts` (Lenis on the GSAP ticker, reveals, SplitText titles once Eczar is in, engine chunk imported at once and started at idle). Done when titles slide up out of their masks and the engine chunk downloads in parallel with the fonts, not after them.
 4. **Engine skeleton.** Port `engine.ts` with the renderer, background, fog, camera rig and post chain from [reference/stage.md](reference/stage.md), with an empty scene. Done when the canvas fades in, `canvas.dataset.backend` reads `webgpu` (or `webgl2` with `?webgl`), and vignette and grain show.
 5. **The room.** Port `world.ts` from [reference/room-and-light.md](reference/room-and-light.md). Done when the intro lights the ceiling cell by cell, the shaft fills and the floor grid draws out from the center.
 6. **Particles and sculptures.** Port `particles.ts` and `shapes.ts` from [reference/particles-and-shapes.md](reference/particles-and-shapes.md). Done when scrolling through every block morphs top first, the pointer parts the points, and the hero cloud rains.

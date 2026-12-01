@@ -28,7 +28,7 @@ Files: `src/layouts/Stage.astro`, `src/components/StageCanvas.astro`, `src/style
 | Role | Font | Where |
 | --- | --- | --- |
 | Titles (`h1`–`h3`) | Eczar Variable, bold, `tracking-tight` | name, section titles, project titles |
-| Running text | Wremena Light (mapped to weight 400), fallback Iowan Old Style / Georgia | pitch, summaries |
+| Running text | Wremena Light (mapped to weight 400) once its files ship; until then the fallback Iowan Old Style / Georgia, with no `@font-face` for it (README has the rules) | pitch, summaries |
 | Labels, nav, buttons, readouts | JetBrains Mono | `.label`: 0.75rem, `letter-spacing: 0.02em`, `--muted` |
 | Lists tied to sculptures | M PLUS Rounded 1c (latin subset 400/500/700) | certifications, experience, education, project facts |
 
@@ -93,7 +93,7 @@ Three layers, no panels:
 
 ```astro
 <div aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 max-md:mask-[…]">
-  <canvas data-stage class="size-full opacity-0 transition-opacity duration-[1600ms]"></canvas>
+  <canvas data-stage class="size-full opacity-0 transition-opacity duration-[800ms]"></canvas>
   <div data-stage-labels class="absolute inset-0 overflow-hidden"></div>
 </div>
 ```
@@ -165,7 +165,7 @@ gsap.ticker.lagSmoothing(0);
 | Hook | Animation | Trigger |
 | --- | --- | --- |
 | `[data-reveal]` | from `opacity 0, y 18` over 1.1 s `power3.out` | `top 92%`, once |
-| `[data-split]` | `SplitText` lines with `mask: 'lines'`, `yPercent: 105` → 0 over 1.4 s `expo.out`, stagger 0.09 | `top 88%`, once, after `document.fonts.ready`, `autoSplit: true` so lines re-split on resize |
+| `[data-split]` | `SplitText` lines with `mask: 'lines'`, `yPercent: 105` → 0 over 1.4 s `expo.out`, stagger 0.09 | `top 88%`, once, after `document.fonts.load('700 1em "Eczar Variable"')` (capped at 1.5 s, not `document.fonts.ready`, which also waits for the mono and rounded faces), `autoSplit: true` so lines re-split on resize or a late font |
 | `[data-scramble]` | ScrambleText over 0.9 s, chars A–Z 0–9 | on entry (`top 92%`) and on hover of its link |
 
 The engine loads last: `requestIdleCallback(…, { timeout: 1200 })` (or `setTimeout 300`), then `import('./engine')`. A failed import (no WebGPU, no WebGL) is caught and the page stays as it is.
@@ -180,6 +180,8 @@ No-JS and failure safety in CSS:
 ```
 
 The `js` class is set by an inline script in `<head>`; `startPage()` adds `page-ready`. Under reduced motion, reveals are shown at once, Lenis is off, and CSS durations drop to 0.01 ms.
+
+Load order, for a fast first paint: `<head>` preloads the Eczar latin WOFF2 (`?url` import in `Stage.astro`) since the titles wait for it, and the `module-preload` integration (`integrations/module-preload.mjs`) adds a `<link rel="modulepreload">` for every chunk a page's scripts import statically (page, GSAP, Lenis), so they download with the HTML instead of one round trip at a time. `page.ts` calls `import('./engine')` at once, so three.js downloads alongside the fonts, and only `startStage` waits for idle.
 
 ## Projects page specifics
 

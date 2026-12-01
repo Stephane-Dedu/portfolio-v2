@@ -8,9 +8,15 @@ One `Stage` per page, created by `startStage(canvas, labels)` from `page.ts` onc
 import * as THREE from 'three/webgpu';
 const forceWebGL = new URLSearchParams(location.search).has('webgl'); // ?webgl tests the fallback
 renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL });
-await renderer.init();
+const ready = renderer.init();                     // the GPU device takes a moment to come up:
+this.count = countFor('gpu' in navigator && !forceWebGL);
+this.shapeFor(this.tracker.current());             // build the first sculpture meanwhile
+await ready;
 const webgpu = Boolean(renderer.backend.isWebGPUBackend);
+// if the backend is not the one expected, reset count and drop the cached shapes
 ```
+
+The first sculpture is the biggest piece of CPU work at start (the hero cloud is ~150 ms for 98 304 points), so it is built while `renderer.init()` waits on the GPU, not after.
 
 | Setting | Value | Why |
 | --- | --- | --- |
@@ -23,7 +29,7 @@ const webgpu = Boolean(renderer.backend.isWebGPUBackend);
 | Camera | `PerspectiveCamera(40, 1, 0.1, 80)` | fov is driven by the pose |
 | Debug | `canvas.dataset.backend`, `canvas.dataset.particles` | Read them in DevTools |
 
-`await renderer.compileAsync(scene, camera)` runs before the first frame so shaders do not stall the intro. The canvas starts at `opacity: 0` and gets `opacity: 1` at the end of `start()`; the CSS transition (1600 ms) is the fade-in.
+`await renderer.compileAsync(scene, camera)` runs before the first frame so shaders do not stall the intro. The canvas starts at `opacity: 0` and gets `opacity: 1` at the end of `start()`; the CSS transition (800 ms) is the fade-in.
 
 ## Post chain
 
@@ -164,7 +170,8 @@ gsap.timeline()
   .to(particles.light,     { value: 1,   duration: 2,   ease: 'power2.out' },   0.6)
   .to(particles.gravity,   { value: 0,   duration: 1.6, ease: 'power2.out' },   0.9)
   .to(particles.stiffness, { value: 40,  duration: 2.2, ease: 'power3.inOut' }, 0.7)  // springs take hold
-  .to(particles.churn,     { value: 2.4, duration: 2,   ease: 'power2.out' },   1.2);
+  .to(particles.churn,     { value: 2.4, duration: 2,   ease: 'power2.out' },   1.2)
+  .timeScale(1.5);   // played faster than written: the room is up in about 2.4 s instead of 3.6 s
 ```
 
 Particles start as a loose disc under the ceiling (radius 2.4, y 4.4 to 4.9): with no stiffness and gravity 3 they fall, then the springs catch them into the first sculpture.
