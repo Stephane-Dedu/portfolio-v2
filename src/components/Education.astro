@@ -8,15 +8,16 @@ interface Props {
 const { lang } = Astro.props;
 ---
 
-<ul class="font-rounded" aria-label={lang === 'fr' ? 'Formation' : 'Education'}>
+<ul data-hover-list class="space-y-4 font-rounded" aria-label={lang === 'fr' ? 'Formation' : 'Education'}>
   {
     site.education.map((item) => (
-      <li>
+      <li data-shape={`path:${item.id}`} data-side="right" data-label={`${item.school} · ${item.period}`}>
         <p class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
           <span class="text-base font-bold">{item.degree[lang]}</span>
           <span class="text-sm text-muted">{item.period}</span>
         </p>
         <p class="text-[15px] font-medium text-muted">{item.school}</p>
+        {item.details && <p class="mt-1.5 max-w-[62ch] text-[15px] leading-relaxed text-muted">{item.details[lang]}</p>}
       </li>
     ))
   }

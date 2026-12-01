@@ -2,14 +2,22 @@ import type { Lang } from '../i18n/ui';
 
 type Localized = Record<Lang, string>;
 export type CertIconName = 'aws' | 'terraform' | 'kubernetes';
+/** Symbol the home sculpture draws for a step of the path */
+export type Emblem = 'gauge' | 'agents' | 'loop' | 'code';
+/** start (YYYY-MM) orders the steps of the path sculpture; no end = ongoing */
+type Span = { id: string; start: string; end?: string; emblem: Emblem };
 
 export const site = {
   name: 'Stéphane Dedu',
   domain: 'sdedu.cloud',
-  role: 'DevOps · SRE · Cloud Engineer',
+  role: 'SRE / Cloud Engineer',
+  learning: {
+    en: 'learning AI infra & inference engineering',
+    fr: 'j’apprends l’infra IA & l’inference engineering',
+  } as Localized,
   pitch: {
-    en: 'I got into infrastructure from the application side. After a year shipping Python microservices to Kubernetes, I now work on reliability, platform tooling and Kubernetes security.',
-    fr: 'Je suis arrivé à l’infra par le côté applicatif : après un an à livrer des microservices Python sur Kubernetes, je travaille maintenant sur la fiabilité, l’outillage plateforme et la sécurité Kubernetes.',
+    en: 'Currently SRE at Welcome to the Jungle. I came to infra from the application side, building AI agents and shipping microservices to Kubernetes, and now work on reliability, platform tooling and Kubernetes security.',
+    fr: 'Actuellement SRE chez Welcome to the Jungle. Je suis arrivé à l’infra par le côté applicatif, en construisant des agents IA et en déployant des microservices sur Kubernetes, et je travaille maintenant sur la fiabilité, l’outillage plateforme et la sécurité Kubernetes.',
   } as Localized,
   pitchEmphasis: {
     en: 'reliability, platform tooling and Kubernetes security',
@@ -24,30 +32,62 @@ export const site = {
       company: 'Welcome to the Jungle',
       period: { en: 'Sep 2026 - present', fr: 'sept. 2026 - aujourd’hui' },
       current: true,
+      id: 'wttj',
+      start: '2026-09',
+      emblem: 'gauge',
+      details: {
+        en: 'Platform team: Kubernetes on AWS, infrastructure as code, supply chain security and FinOps. Prepared the Dependency-Track v5 migration with zero impact on production (parallel environment on EKS with Helm, PostgreSQL on RDS, private access through Cloudflare Zero Trust), rehearsing the database cutover on a restored RDS snapshot to size the downtime. Building FinOps from scratch: cost per product, team and environment down to the pod (EKS split cost allocation), tagging enforced in Terraform/Terragrunt at plan time, CUR 2.0 to Athena reporting with budget and anomaly alerts in Slack.',
+        fr: 'Équipe Platform : Kubernetes sur AWS, infrastructure as code, sécurité de la supply chain logicielle et FinOps. Préparation de la migration Dependency-Track v5 sans impact sur la production (environnement parallèle sur EKS avec Helm, PostgreSQL sur RDS, accès privé via Cloudflare Zero Trust), avec une répétition de la migration de la base sur un snapshot RDS restauré pour dimensionner le downtime. Mise en place du FinOps from scratch : coût par produit, équipe et environnement jusqu’au pod (EKS split cost allocation), tagging imposé dans Terraform/Terragrunt dès le plan, reporting CUR 2.0 vers Athena avec alertes budget et anomalies dans Slack.',
+      },
     },
     {
       role: { en: 'Backend & Agentic developer (apprentice)', fr: 'Développeur Backend & Agentic (alternance)' },
       company: 'Swapn',
       period: { en: 'Oct 2025 - Sep 2026', fr: 'oct. 2025 - sept. 2026' },
+      id: 'swapn',
+      start: '2025-10',
+      end: '2026-09',
+      emblem: 'agents',
       details: {
         en: 'Async FastAPI microservices, PostgreSQL/pgvector, Redis, Celery and LLM agents on AWS Bedrock, deployed to Kubernetes with Helm, CI/CD and Prometheus monitoring. Bedrock costs cut by 40% (prompt caching, ElastiCache).',
         fr: 'Microservices FastAPI async, PostgreSQL/pgvector, Redis, Celery et agents LLM sur AWS Bedrock, déployés sur Kubernetes avec Helm, CI/CD et monitoring Prometheus. Coûts Bedrock réduits de 40 % (prompt caching, ElastiCache).',
       },
     },
-  ] as { role: Localized; company: string; period: Localized; details?: Localized; current?: boolean }[],
+  ] as ({ role: Localized; company: string; period: Localized; details?: Localized; current?: boolean } & Span)[],
   education: [
     {
       degree: { en: 'Master’s in DevOps, Cloud & Infrastructure', fr: 'Mastère DevOps, Cloud & Infrastructure' },
       school: 'Sup de Vinci',
       period: '2026 - 2028',
+      id: 'master',
+      start: '2026-09',
+      end: '2028-09',
+      emblem: 'loop',
+      details: {
+        en: 'Cloud providers, infrastructure as code, Kubernetes, monitoring (Grafana, Prometheus).',
+        fr: 'Cloud providers, infrastructure as code, Kubernetes, monitoring (Grafana, Prometheus).',
+      },
     },
-  ] as { degree: Localized; school: string; period: string }[],
+    {
+      degree: { en: 'Bachelor’s in Software Engineering', fr: 'Bachelor Développement Informatique' },
+      school: 'Sup de Vinci',
+      period: '2026',
+      id: 'bachelor',
+      start: '2026-01',
+      end: '2026-12',
+      emblem: 'code',
+      details: {
+        en: 'Back-end architecture, Python, Git, CI/CD, Docker, React.',
+        fr: 'Architecture back-end, Python, Git, CI/CD, Docker, React.',
+      },
+    },
+  ] as ({ degree: Localized; school: string; period: string; details?: Localized } & Span)[],
   // Newest first. verify: public Credly page
   certs: [
     {
       code: 'CKS',
       name: 'Certified Kubernetes Security Specialist',
-      issuer: 'Linux Foundation',
+      issuer: 'CNCF',
       issued: { en: 'Jul 2026', fr: 'juil. 2026' },
       icon: 'kubernetes',
       verify: 'https://www.credly.com/badges/ed54f617-6eb1-499a-8fcc-968e5a9b1686',

@@ -1,0 +1,181 @@
+@import "tailwindcss";
+
+/* The overhauled pages: the 3D stage behind the content, with the type and colors of the
+   original site (dark theme): Eczar for titles, Wremena (or its serif fallback) for text,
+   JetBrains Mono for labels, M PLUS Rounded for certifications and experience. */
+
+/* Wremena (Roman Gornitsky / Temporary State), free from type.tmpstate.net.
+   Files go in public/fonts/wremena/; until then the serif fallback is used. */
+@font-face {
+  font-family: "Wremena";
+  src: url("/fonts/wremena/Wremena-Light.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Wremena";
+  src: url("/fonts/wremena/Wremena-Regular.woff2") format("woff2");
+  font-weight: 500 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Wremena";
+  src: url("/fonts/wremena/Wremena-Bold.woff2") format("woff2");
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bg: #0c0c0d;
+  --surface: #131315;
+  --fg: #ececea;
+  --muted: #9a9a93;
+  --faint: #5e5e57;
+  --line: #242427;
+  --accent: #8197ff;
+  --ok: #3ccf7a;
+  --wip: #e8b85a;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-ok: var(--ok);
+  --color-wip: var(--wip);
+  --font-sans: "Wremena", "Iowan Old Style", Georgia, serif;
+  --font-serif: "Wremena", "Iowan Old Style", Georgia, serif;
+  --font-display: "Eczar Variable", Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  --font-rounded: "M PLUS Rounded 1c", ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-variant-ligatures: none;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+}
+
+::selection {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+@layer components {
+  /* The original 6xl column up to laptop widths; wider screens use more of their width,
+     so the text doesn't sit in the middle of empty space */
+  .wrap {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 72rem;
+    padding-inline: 1rem;
+  }
+  @media (min-width: 640px) {
+    .wrap {
+      padding-inline: 1.5rem;
+    }
+  }
+  @media (min-width: 1280px) {
+    .wrap {
+      max-width: 80rem;
+      padding-inline: 2.5rem;
+    }
+  }
+  @media (min-width: 1536px) {
+    .wrap {
+      max-width: 102rem;
+      padding-inline: 3.5rem;
+    }
+  }
+
+  .label {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+  }
+
+  /* Text over the scene: a halo in the page color keeps it readable without a panel */
+  .over-scene {
+    text-shadow:
+      0 0 1px var(--bg),
+      0 0 4px var(--bg),
+      0 0 10px var(--bg),
+      0 0 22px rgb(12 12 13 / 0.9);
+  }
+}
+
+/* Lists tied to the sculpture: a dot marks the hovered entry (stage/marker.ts) and the
+   others step back. Styles go on the children: the li's own opacity belongs to the reveal
+   animation. */
+@media (hover: hover) {
+  [data-hover-list] > li > * {
+    transition: opacity 350ms;
+  }
+  /* A group (the path: experience and education) dims all its lists together */
+  [data-hover-group]:has([data-hover-list] > li:hover) [data-hover-list] > li:not(:hover) > *,
+  [data-hover-list]:has(> li:hover) > li:not(:hover) > * {
+    opacity: 0.42;
+  }
+}
+
+/* Before the page script runs, revealed elements wait invisible; without JS they show */
+.js [data-reveal] {
+  opacity: 0;
+}
+.js [data-split] {
+  visibility: hidden;
+}
+/* If the page script never runs, show everything anyway after a moment */
+.js:not(.page-ready) :is([data-reveal], [data-split]) {
+  animation: page-failsafe 0.6s 2.5s forwards;
+}
+@keyframes page-failsafe {
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal] {
+    opacity: 1;
+  }
+  .js [data-split] {
+    visibility: visible;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

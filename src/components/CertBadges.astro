@@ -20,8 +20,11 @@ const verifyLabel = lang === 'fr' ? 'vérifier sur Credly' : 'verify on Credly';
           rel="noopener"
           aria-label={`${cert.name}, ${cert.issuer}, ${cert.issued[lang]} (${verifyLabel})`}
           class="group flex items-center gap-3.5 py-2"
+          data-cert
+          data-cert-icon-name={cert.icon}
+          data-cert-code={cert.code}
         >
-          <span class="grid size-9 shrink-0 place-items-center">
+          <span class="grid size-9 shrink-0 place-items-center" data-cert-icon>
             <CertIcon
               name={cert.icon}
               class="size-6 opacity-85 transition-[opacity,transform] duration-300 group-hover:scale-110 group-hover:opacity-100"

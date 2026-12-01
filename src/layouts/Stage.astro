@@ -1,0 +1,89 @@
+---
+// Layout of the overhauled pages: the 3D stage fixed behind the content, with the type,
+// colors and alignment of the original site.
+import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/eczar';
+import '@fontsource/m-plus-rounded-1c/latin-400.css';
+import '@fontsource/m-plus-rounded-1c/latin-500.css';
+import '@fontsource/m-plus-rounded-1c/latin-700.css';
+import '../styles/stage.css';
+import { localize, otherLang, unlocalize, useTranslations, type Lang } from '../i18n/ui';
+import { site } from '../lib/site';
+
+interface Props {
+  lang: Lang;
+  title?: string;
+  description?: string;
+}
+
+const { lang, title } = Astro.props;
+const t = useTranslations(lang);
+const description = Astro.props.description ?? t('meta.description');
+const fullTitle = title ? `${title} · ${site.domain}` : `${site.name} · ${site.role}`;
+const basePath = unlocalize(Astro.url.pathname);
+const alternates = { en: localize('en', basePath), fr: localize('fr', basePath) };
+const other = otherLang(lang);
+const section = basePath.split('/')[1] ?? '';
+const nav = (name: string) => (section === name ? 'text-fg' : 'text-muted transition-colors hover:text-fg');
+---
+
+<!doctype html>
+<html lang={lang} data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#0c0c0d" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" hreflang="en" href={new URL(alternates.en, Astro.site)} />
+    <link rel="alternate" hreflang="fr" href={new URL(alternates.fr, Astro.site)} />
+    <link rel="alternate" hreflang="x-default" href={new URL(alternates.en, Astro.site)} />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+  </head>
+  <body class="min-h-dvh overflow-x-clip">
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded focus:bg-fg focus:px-3 focus:py-2 focus:text-bg"
+      >{t('skip')}</a
+    >
+
+    <!-- Content scrolling under the bar fades into the page color -->
+    <div
+      aria-hidden="true"
+      class="pointer-events-none fixed inset-x-0 top-0 z-30 h-24 bg-linear-to-b from-bg from-40% via-bg/85 to-transparent"
+    >
+    </div>
+    <header class="fixed inset-x-0 top-0 z-40">
+      <div class="wrap flex h-16 items-center justify-between">
+        <a href={localize(lang, '/')} class="font-mono text-sm tracking-tight" aria-label={site.domain}>
+          sdedu<span class="text-muted">.cloud</span>
+        </a>
+        <nav class="flex items-center gap-5 font-mono text-sm" aria-label={lang === 'fr' ? 'Navigation' : 'Main'}>
+          <a
+            href={localize(lang, '/projects')}
+            class={nav('projects')}
+            aria-current={section === 'projects' ? 'page' : undefined}>{t('nav.projects')}</a
+          >
+          <a href={localize(lang, '/blog')} class={nav('blog')} aria-current={section === 'blog' ? 'page' : undefined}
+            >{t('nav.blog')}</a
+          >
+          <a
+            href={alternates[other]}
+            class="text-muted uppercase transition-colors hover:text-fg"
+            hreflang={other}
+            lang={other}
+            aria-label={t('nav.lang')}>{other}</a
+          >
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+  </body>
+</html>

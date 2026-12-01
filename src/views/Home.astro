@@ -1,13 +1,13 @@
 ---
+// Home: plain HTML over a fixed 3D stage, with the type and alignment of the original site.
+// Each block names the sculpture the particles form while it is on screen (data-shape),
+// where it stands relative to the text (data-side), and the readout naming it (data-label).
 import { getCollection } from 'astro:content';
-import Base from '../layouts/Base.astro';
-import CertBadges from '../components/CertBadges.astro';
-import CloudsBackground from '../components/clouds/CloudsBackground';
+import CertIcon from '../components/CertIcon.astro';
 import Education from '../components/Education.astro';
 import Experience from '../components/Experience.astro';
-import Lab from '../components/lab/Lab';
-import ProjectCluster from '../components/ProjectCluster.astro';
-import SectionHead from '../components/SectionHead.astro';
+import StageCanvas from '../components/StageCanvas.astro';
+import Stage from '../layouts/Stage.astro';
 import { entrySlug, formatMonth, inLang, localize, readingTime, useTranslations, type Lang } from '../i18n/ui';
 import { site } from '../lib/site';
 
@@ -19,103 +19,301 @@ const t = useTranslations(lang);
 
 const projects = inLang(await getCollection('projects'), lang).sort((a, b) => a.data.order - b.data.order);
 const posts = inLang(await getCollection('blog'), lang).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
-// Pitch with one phrase set in the title face
 const [pitchBefore, pitchAfter] = site.pitch[lang].split(site.pitchEmphasis[lang]);
+const pad = (n: number) => String(n).padStart(2, '0');
+// Certifications in short under the role, detailed further down
+const heroCerts = ['CKA', 'CKS', 'SAA', 'TFA']
+  .map((code) => site.certs.find((c) => c.code === code))
+  .filter((c) => c !== undefined)
+  .map((c) => (c.issuer === 'AWS' ? `AWS ${c.code}` : c.code))
+  .join(' / ');
+
+// Steps of the path sculpture, one per job and degree
+const timeline = [
+  ...site.experience.map(({ id, start, end, emblem }) => ({ id, lane: 'work', start, end, emblem })),
+  ...site.education.map(({ id, start, end, emblem }) => ({ id, lane: 'school', start, end, emblem })),
+];
+const verifyLabel = lang === 'fr' ? 'vérifier sur Credly' : 'verify on Credly';
 const button =
   'inline-flex items-center gap-2 rounded-md border border-line bg-bg/70 px-3.5 py-2 text-sm backdrop-blur-sm transition-colors hover:border-faint';
+
+const copy = {
+  en: {
+    problem: 'problem',
+    decision: 'decision',
+    result: 'result',
+    caseStudy: 'read the case study',
+    status: { live: 'live', wip: 'in progress' },
+    scope: { prod: 'production', lab: 'lab', side: 'side project' },
+    path: 'path',
+    contact: 'contact',
+  },
+  fr: {
+    problem: 'problème',
+    decision: 'décision',
+    result: 'résultat',
+    caseStudy: 'lire l’étude de cas',
+    status: { live: 'en ligne', wip: 'en cours' },
+    scope: { prod: 'production', lab: 'lab', side: 'projet perso' },
+    path: 'parcours',
+    contact: 'contact',
+  },
+}[lang];
 ---
 
-<Base lang={lang}>
-  <section class="relative isolate">
-    <CloudsBackground client:only="react" />
-    <div
-      class="mx-auto grid max-w-6xl gap-12 px-4 pt-14 pb-14 sm:px-6 sm:pt-24 sm:pb-20 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10"
-    >
-      <div>
-      <p class="label"><span class="text-accent">~</span> $ whoami</p>
-      <h1 class="mt-4 text-5xl leading-[0.95] font-bold tracking-tight sm:text-7xl">
-        {site.name}
-      </h1>
-      <p class="mt-5 font-mono text-sm text-muted sm:text-base">{site.role}</p>
-      <p class="mt-8 max-w-[34ch] text-2xl leading-snug text-muted sm:text-3xl sm:leading-snug">
-        {pitchBefore}<strong class="font-display font-semibold text-fg">{site.pitchEmphasis[lang]}</strong>{pitchAfter}
-      </p>
+<Stage lang={lang}>
+  <StageCanvas />
 
-      <div class="mt-10 flex flex-wrap gap-2 font-mono">
-        <a
-          href={site.cv}
-          download
-          class="inline-flex items-center gap-2 rounded-md bg-fg px-3.5 py-2 text-sm font-medium text-bg transition-opacity hover:opacity-85"
-        >
-          CV <span aria-hidden="true">↓</span>
-        </a>
-        <a href={site.linkedin} target="_blank" rel="noopener" class={button}>
-          LinkedIn <span aria-hidden="true">↗</span>
-        </a>
-        <a href={site.github} target="_blank" rel="noopener" class={button}>
-          GitHub <span aria-hidden="true">↗</span>
-        </a>
-      </div>
-      </div>
-
-      <!-- Certifications float over the clouds: no border, no panel, a halo keeps the text readable -->
-      <div class="text-halo lg:pt-[8.5rem]">
-        <p class="label mb-3">{t('home.certifications')}</p>
-        <CertBadges lang={lang} />
+  <!-- ───────── Hero ───────── -->
+  <section data-shape="cloud" data-side="center" data-label={site.domain} class="relative flex min-h-[86svh] items-center">
+    <div class="over-scene wrap pt-24 pb-12">
+      <div class="max-w-xl 2xl:max-w-2xl">
+        <p class="label" data-reveal><span class="text-accent">~</span> $ whoami</p>
+        <h1 data-split class="mt-4 text-5xl leading-[0.95] font-bold tracking-tight sm:text-7xl 2xl:text-8xl">{site.name}</h1>
+        <p class="mt-5 font-mono text-sm text-muted sm:text-base" data-reveal>
+          {site.role} · {site.learning[lang]}
+        </p>
+        <p class="mt-1.5 font-mono text-xs text-faint" data-reveal>
+          <a href="#certifications" class="transition-colors hover:text-muted">{heroCerts}</a>
+        </p>
+        <p class="mt-8 max-w-[34ch] text-2xl leading-snug text-muted sm:text-3xl sm:leading-snug 2xl:text-4xl 2xl:leading-snug" data-reveal>
+          {pitchBefore}<strong class="font-display font-semibold text-fg">{site.pitchEmphasis[lang]}</strong>{pitchAfter}
+        </p>
+        <div class="mt-10 flex flex-wrap gap-2 font-mono" data-reveal>
+          <a
+            href={site.cv}
+            download
+            class="inline-flex items-center gap-2 rounded-md bg-fg px-3.5 py-2 text-sm font-medium text-bg transition-opacity hover:opacity-85"
+          >
+            CV <span aria-hidden="true">↓</span>
+          </a>
+          <a href={site.linkedin} target="_blank" rel="noopener" class={button}>
+            LinkedIn <span aria-hidden="true">↗</span>
+          </a>
+          <a href={site.github} target="_blank" rel="noopener" class={button}>
+            GitHub <span aria-hidden="true">↗</span>
+          </a>
+        </div>
       </div>
     </div>
   </section>
 
-  <section class="mx-auto max-w-6xl px-4 sm:px-6">
-    <div class="grid gap-12 border-t border-line pt-10 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
-      <div>
-        <p class="label mb-5">{t('home.experience')}</p>
-        <Experience lang={lang} />
-      </div>
-      <div>
-        <p class="label mb-5">{t('home.education')}</p>
-        <Education lang={lang} />
-      </div>
-    </div>
-  </section>
-
-  <section class="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
-    <SectionHead title={t('home.projects')} href={localize(lang, '/projects')} link={t('home.allProjects')} />
-    <div class="mt-8" data-reveal>
-      <ProjectCluster projects={projects} lang={lang} />
-    </div>
-  </section>
-
-  <section class="mx-auto max-w-6xl px-4 pt-24 sm:px-6">
-    <SectionHead title={t('home.writing')} href={localize(lang, '/blog')} link={t('home.allPosts')} />
-    <ul class="divide-y divide-line">
-      {
-        posts.map((post) => (
-          <li data-reveal>
-            <a
-              href={localize(lang, `/blog/${entrySlug(post.id)}`)}
-              class="group flex flex-col gap-1 py-5 sm:grid sm:grid-cols-[150px_1fr_auto] sm:items-baseline sm:gap-6"
-            >
-              <span class="label">{formatMonth(post.data.date, lang)}</span>
-              <span
-                class="font-display text-lg font-semibold tracking-tight transition-colors group-hover:text-accent sm:text-xl"
-                style={`view-transition-name: post-${entrySlug(post.id)}`}
+  <!-- ───────── Certifications ───────── -->
+  <section id="certifications" class="relative scroll-mt-20 py-24 sm:py-32">
+    <div class="over-scene wrap">
+      <div data-marker class="relative isolate max-w-md xl:max-w-lg 2xl:max-w-xl">
+        <p class="label mb-4" data-reveal>{t('home.certifications')}</p>
+        <ul data-hover-list class="font-rounded" aria-label={t('home.certifications')}>
+          {
+            site.certs.map((cert) => (
+              <li
+                data-shape={`cert:${cert.icon}:${cert.code}`}
+                data-side="right"
+                data-label={`${cert.code} · ${cert.issuer}`}
+                class="border-t border-line last:border-b"
+                data-reveal
               >
-                {post.data.title}
-              </span>
-              <span class="label">{readingTime(post.body)}</span>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </section>
-
-  <section class="mx-auto max-w-6xl px-4 pt-24 sm:px-6">
-    <SectionHead title={t('home.lab')} />
-    <p class="mt-4 max-w-2xl text-lg leading-relaxed text-muted">{t('home.labIntro')}</p>
-    <div class="mt-8">
-      <Lab client:visible lang={lang} />
+                <a
+                  href={cert.verify}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label={`${cert.name}, ${cert.issuer}, ${cert.issued[lang]} (${verifyLabel})`}
+                  class="group flex items-center gap-3.5 py-4"
+                >
+                  <span class="grid size-9 shrink-0 place-items-center">
+                    <CertIcon
+                      name={cert.icon}
+                      class="size-6 opacity-90 transition-[opacity,transform] duration-300 group-hover:scale-110 group-hover:opacity-100"
+                    />
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-base leading-snug font-medium text-fg/90 underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-faint">
+                      {cert.name}
+                    </span>
+                    <span class="mt-1 block text-sm text-muted">
+                      {cert.issuer} · <span class="whitespace-nowrap">{cert.issued[lang]}</span>
+                    </span>
+                  </span>
+                  <span class="label" data-scramble>
+                    {cert.code}
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
     </div>
   </section>
-</Base>
+
+  <!-- ───────── Path ───────── -->
+  <section
+    data-shape="path"
+    data-side="right"
+    data-label={copy.path}
+    data-timeline={JSON.stringify(timeline)}
+    class="relative pt-4 pb-24 sm:pt-8 sm:pb-32"
+  >
+    <div class="over-scene wrap">
+      <div data-hover-group data-marker class="relative isolate max-w-lg space-y-12 xl:max-w-xl 2xl:max-w-2xl">
+        <div data-reveal>
+          <p class="label mb-5">{t('home.experience')}</p>
+          <Experience lang={lang} />
+        </div>
+        <div data-reveal>
+          <p class="label mb-5">{t('home.education')}</p>
+          <Education lang={lang} />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── Projects ───────── -->
+  <section class="relative" aria-labelledby="projects-title">
+    <div class="over-scene wrap">
+      <div class="flex items-end justify-between gap-4 border-b border-line pb-4 md:w-1/2 lg:w-[46%] 2xl:w-[42%]">
+        <h2 id="projects-title" class="text-3xl font-bold tracking-tight sm:text-4xl">{t('home.projects')}</h2>
+        <a href={localize(lang, '/projects')} class="label transition-colors hover:text-fg">{t('home.allProjects')} →</a>
+      </div>
+    </div>
+    {
+      projects.map((project, i) => {
+        const p = project.data;
+        const slug = entrySlug(project.id);
+        const side = i % 2 === 0 ? 'right' : 'left';
+        return (
+          <article
+            data-shape={`project:${slug}`}
+            data-side={side}
+            data-label={`${pad(i + 1)} · ${p.title}`}
+            class="relative flex min-h-svh items-center py-24"
+          >
+            <div class="wrap flex">
+              <div class:list={['over-scene w-full md:w-1/2 lg:w-[46%] 2xl:w-[42%]', side === 'left' && 'md:ml-auto']}>
+                <p class="label flex flex-wrap gap-x-3 gap-y-1" data-reveal>
+                  <span class="text-fg">
+                    {pad(i + 1)} / {pad(projects.length)}
+                  </span>
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class:list={['size-1.5 rounded-full', p.status === 'live' ? 'bg-ok' : 'bg-wip']} />
+                    {copy.status[p.status]}
+                  </span>
+                  <span>{copy.scope[p.scope]}</span>
+                  <span>{p.year}</span>
+                </p>
+                <h3
+                  data-split
+                  class="mt-4 text-4xl leading-tight font-bold tracking-tight sm:text-5xl"
+                  style={`view-transition-name: project-${slug}`}
+                >
+                  {p.title}
+                </h3>
+                <p class="mt-4 text-lg leading-relaxed text-muted" data-reveal>
+                  {p.summary}
+                </p>
+                <ul class="mt-6 space-y-2 border-t border-line pt-5 font-rounded" data-reveal>
+                  {p.facts.map((fact) => (
+                    <li class="flex gap-3 text-[15px] leading-snug text-fg/90">
+                      <span class="mt-[0.6em] h-px w-3 shrink-0 bg-accent" />
+                      {fact}
+                    </li>
+                  ))}
+                </ul>
+                <dl class="mt-6 grid gap-4 sm:grid-cols-3" data-reveal>
+                  {(['problem', 'decision', 'result'] as const).map((key) => (
+                    <div>
+                      <dt class="label">{copy[key]}</dt>
+                      <dd class="mt-1.5 text-[15px] leading-relaxed text-muted">{p.story[key]}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p class="label mt-6 flex flex-wrap gap-x-3 gap-y-1" data-reveal>
+                  {p.tags.map((tag) => (
+                    <span>{tag}</span>
+                  ))}
+                </p>
+                <p class="mt-6 flex flex-wrap gap-x-5 gap-y-2 font-mono text-sm" data-reveal>
+                  <a href={localize(lang, `/projects/${slug}`)} class="text-fg transition-colors hover:text-accent">
+                    {copy.caseStudy} →
+                  </a>
+                  {p.links.map((link) => (
+                    <a href={link.href} target="_blank" rel="noopener" class="text-muted transition-colors hover:text-fg">
+                      {link.label} ↗
+                    </a>
+                  ))}
+                </p>
+              </div>
+            </div>
+          </article>
+        );
+      })
+    }
+  </section>
+
+  <!-- ───────── Writing ───────── -->
+  <section
+    data-shape="writing"
+    data-side="left"
+    data-label={`${t('home.writing')} · ${pad(posts.length)}`}
+    class="relative py-24 sm:py-32"
+  >
+    <div class="over-scene wrap flex">
+      <div class="w-full md:ml-auto md:w-[58%] 2xl:w-1/2">
+        <div class="flex items-end justify-between gap-4 border-b border-line pb-4" data-reveal>
+          <h2 class="text-3xl font-bold tracking-tight sm:text-4xl">{t('home.writing')}</h2>
+          <a href={localize(lang, '/blog')} class="label transition-colors hover:text-fg">{t('home.allPosts')} →</a>
+        </div>
+        <ul class="divide-y divide-line">
+          {
+            posts.map((post) => (
+              <li data-reveal>
+                <a
+                  href={localize(lang, `/blog/${entrySlug(post.id)}`)}
+                  class="group flex flex-col gap-1 py-5 sm:grid sm:grid-cols-[120px_1fr_auto] sm:items-baseline sm:gap-5"
+                >
+                  <span class="label">{formatMonth(post.data.date, lang)}</span>
+                  <span
+                    class="font-display text-lg font-semibold tracking-tight transition-colors group-hover:text-accent sm:text-xl"
+                    style={`view-transition-name: post-${entrySlug(post.id)}`}
+                  >
+                    {post.data.title}
+                  </span>
+                  <span class="label">{readingTime(post.body)}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── Contact ───────── -->
+  <footer data-shape="rain" data-side="center" data-label={copy.contact} class="relative flex min-h-[85svh] items-end">
+    <div class="over-scene wrap pb-10">
+      <p class="label" data-reveal>{copy.contact}</p>
+      <p data-split class="mt-3 font-display text-5xl leading-[0.95] font-bold tracking-tight sm:text-7xl">
+        {site.domain}
+      </p>
+      <div class="mt-8 flex flex-wrap items-center justify-between gap-6 border-t border-line pt-6">
+        <p class="flex flex-wrap gap-2 font-mono">
+          <a
+            href={site.cv}
+            download
+            class="inline-flex items-center gap-2 rounded-md bg-fg px-3.5 py-2 text-sm font-medium text-bg transition-opacity hover:opacity-85"
+          >
+            CV <span aria-hidden="true">↓</span>
+          </a>
+          <a href={site.linkedin} target="_blank" rel="noopener" class={button}>LinkedIn ↗</a>
+          <a href={site.github} target="_blank" rel="noopener" class={button}>GitHub ↗</a>
+        </p>
+        <p class="label">© {new Date().getFullYear()} {site.name}</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    import { startPage } from '../stage/page';
+    startPage();
+  </script>
+</Stage>
