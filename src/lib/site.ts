@@ -35,6 +35,10 @@ export const site = {
       id: 'wttj',
       start: '2026-09',
       emblem: 'gauge',
+      details: {
+        en: 'Platform team: Kubernetes on AWS, infrastructure as code, supply chain security and FinOps. Prepared the Dependency-Track v5 migration with zero impact on production (parallel environment on EKS with Helm, PostgreSQL on RDS, private access through Cloudflare Zero Trust), rehearsing the database cutover on a restored RDS snapshot to size the downtime. Building FinOps from scratch: cost per product, team and environment down to the pod (EKS split cost allocation), tagging enforced in Terraform/Terragrunt at plan time, CUR 2.0 to Athena reporting with budget and anomaly alerts in Slack.',
+        fr: 'Équipe Platform : Kubernetes sur AWS, infrastructure as code, sécurité de la supply chain logicielle et FinOps. Préparation de la migration Dependency-Track v5 sans impact sur la production (environnement parallèle sur EKS avec Helm, PostgreSQL sur RDS, accès privé via Cloudflare Zero Trust), avec une répétition de la migration de la base sur un snapshot RDS restauré pour dimensionner le downtime. Mise en place du FinOps from scratch : coût par produit, équipe et environnement jusqu’au pod (EKS split cost allocation), tagging imposé dans Terraform/Terragrunt dès le plan, reporting CUR 2.0 vers Athena avec alertes budget et anomalies dans Slack.',
+      },
     },
     {
       role: { en: 'Backend & Agentic developer (apprentice)', fr: 'Développeur Backend & Agentic (alternance)' },
