@@ -61,8 +61,8 @@ const copy = {
 
   <!-- ───────── Hero ───────── -->
   <section data-shape="cloud" data-side="center" data-label={site.domain} class="relative flex min-h-svh items-end">
-    <div class="over-scene mx-auto w-full max-w-6xl px-4 pt-28 pb-16 sm:px-6 sm:pb-24">
-      <div class="max-w-xl">
+    <div class="over-scene wrap pt-28 pb-16 sm:pb-24">
+      <div class="max-w-xl 2xl:max-w-2xl">
         {
           now && (
             <p class="label flex items-center gap-2" data-reveal>
@@ -75,9 +75,9 @@ const copy = {
           )
         }
         <p class="label mt-6" data-reveal><span class="text-accent">~</span> $ whoami</p>
-        <h1 data-split class="mt-4 text-5xl leading-[0.95] font-bold tracking-tight sm:text-7xl">{site.name}</h1>
+        <h1 data-split class="mt-4 text-5xl leading-[0.95] font-bold tracking-tight sm:text-7xl 2xl:text-8xl">{site.name}</h1>
         <p class="mt-5 font-mono text-sm text-muted sm:text-base" data-reveal>{site.role}</p>
-        <p class="mt-8 max-w-[34ch] text-2xl leading-snug text-muted sm:text-3xl sm:leading-snug" data-reveal>
+        <p class="mt-8 max-w-[34ch] text-2xl leading-snug text-muted sm:text-3xl sm:leading-snug 2xl:text-4xl 2xl:leading-snug" data-reveal>
           {pitchBefore}<strong class="font-display font-semibold text-fg">{site.pitchEmphasis[lang]}</strong>{pitchAfter}
         </p>
         <div class="mt-10 flex flex-wrap gap-2 font-mono" data-reveal>
@@ -101,8 +101,8 @@ const copy = {
 
   <!-- ───────── Certifications ───────── -->
   <section class="relative py-24 sm:py-32">
-    <div class="over-scene mx-auto max-w-6xl px-4 sm:px-6">
-      <div class="max-w-md">
+    <div class="over-scene wrap">
+      <div class="max-w-md xl:max-w-lg 2xl:max-w-xl">
         <p class="label mb-4" data-reveal>{t('home.certifications')}</p>
         <ul class="font-rounded" aria-label={t('home.certifications')}>
           {
@@ -149,8 +149,8 @@ const copy = {
 
   <!-- ───────── Projects ───────── -->
   <section class="relative" aria-labelledby="projects-title">
-    <div class="over-scene mx-auto max-w-6xl px-4 sm:px-6">
-      <div class="flex items-end justify-between gap-4 border-b border-line pb-4">
+    <div class="over-scene wrap">
+      <div class="flex items-end justify-between gap-4 border-b border-line pb-4 md:w-1/2 lg:w-[46%] 2xl:w-[42%]">
         <h2 id="projects-title" class="text-3xl font-bold tracking-tight sm:text-4xl">{t('home.projects')}</h2>
         <a href={localize(lang, '/projects')} class="label transition-colors hover:text-fg">{t('home.allProjects')} →</a>
       </div>
@@ -167,8 +167,8 @@ const copy = {
             data-label={`${pad(i + 1)} · ${p.title}`}
             class="relative flex min-h-svh items-center py-24"
           >
-            <div class="mx-auto flex w-full max-w-6xl px-4 sm:px-6">
-              <div class:list={['over-scene w-full md:w-1/2 lg:w-[46%]', side === 'left' && 'md:ml-auto']}>
+            <div class="wrap flex">
+              <div class:list={['over-scene w-full md:w-1/2 lg:w-[46%] 2xl:w-[42%]', side === 'left' && 'md:ml-auto']}>
                 <p class="label flex flex-wrap gap-x-3 gap-y-1" data-reveal>
                   <span class="text-fg">
                     {pad(i + 1)} / {pad(projects.length)}
@@ -231,8 +231,8 @@ const copy = {
 
   <!-- ───────── Path ───────── -->
   <section data-shape="path" data-side="right" data-label={copy.path} class="relative py-24 sm:py-32">
-    <div class="over-scene mx-auto max-w-6xl px-4 sm:px-6">
-      <div class="max-w-lg space-y-12">
+    <div class="over-scene wrap">
+      <div class="max-w-lg space-y-12 xl:max-w-xl 2xl:max-w-2xl">
         <div data-reveal>
           <p class="label mb-5">{t('home.experience')}</p>
           <Experience lang={lang} />
@@ -252,8 +252,8 @@ const copy = {
     data-label={`${t('home.writing')} · ${pad(posts.length)}`}
     class="relative py-24 sm:py-32"
   >
-    <div class="over-scene mx-auto flex max-w-6xl px-4 sm:px-6">
-      <div class="w-full md:ml-auto md:w-[58%]">
+    <div class="over-scene wrap flex">
+      <div class="w-full md:ml-auto md:w-[58%] 2xl:w-1/2">
         <div class="flex items-end justify-between gap-4 border-b border-line pb-4" data-reveal>
           <h2 class="text-3xl font-bold tracking-tight sm:text-4xl">{t('home.writing')}</h2>
           <a href={localize(lang, '/blog')} class="label transition-colors hover:text-fg">{t('home.allPosts')} →</a>
@@ -285,7 +285,7 @@ const copy = {
 
   <!-- ───────── Contact ───────── -->
   <footer data-shape="rain" data-side="center" data-label={copy.contact} class="relative flex min-h-[85svh] items-end">
-    <div class="over-scene mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
+    <div class="over-scene wrap pb-10">
       <p class="label" data-reveal>{copy.contact}</p>
       <p data-split class="mt-3 font-display text-5xl leading-[0.95] font-bold tracking-tight sm:text-7xl">
         {site.domain}

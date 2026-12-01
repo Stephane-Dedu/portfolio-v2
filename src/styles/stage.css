@@ -89,6 +89,32 @@ body {
 }
 
 @layer components {
+  /* The original 6xl column up to laptop widths; wider screens use more of their width,
+     so the text doesn't sit in the middle of empty space */
+  .wrap {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 72rem;
+    padding-inline: 1rem;
+  }
+  @media (min-width: 640px) {
+    .wrap {
+      padding-inline: 1.5rem;
+    }
+  }
+  @media (min-width: 1280px) {
+    .wrap {
+      max-width: 80rem;
+      padding-inline: 2.5rem;
+    }
+  }
+  @media (min-width: 1536px) {
+    .wrap {
+      max-width: 102rem;
+      padding-inline: 3.5rem;
+    }
+  }
+
   .label {
     font-family: var(--font-mono);
     font-size: 0.75rem;

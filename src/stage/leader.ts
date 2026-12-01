@@ -63,9 +63,15 @@ export class Leader {
     const p = this.point.set(0, this.top + 0.18, 0).project(camera);
     const x0 = ((p.x + 1) / 2) * width;
     const y0 = ((1 - p.y) / 2) * height;
-    const x1 = x0 + this.dir * RISE;
+    if (!this.labelWidth) this.labelWidth = this.label.offsetWidth;
+    // Go the other way when the readout would run off the screen
+    const reach = RISE + RUN + 10 + this.labelWidth;
+    let dir = this.dir;
+    if (dir > 0 && x0 + reach > width - 16) dir = -1;
+    else if (dir < 0 && x0 - reach < 16) dir = 1;
+    const x1 = x0 + dir * RISE;
     const y1 = y0 - RISE;
-    const x2 = x1 + this.dir * RUN;
+    const x2 = x1 + dir * RUN;
     // Draw only the part of the path the timeline has reached
     const first = Math.hypot(RISE, RISE);
     const total = first + RUN;
@@ -76,11 +82,10 @@ export class Leader {
       pts.push(`${x0 + (x1 - x0) * k},${y0 + (y1 - y0) * k}`);
     } else {
       along -= first;
-      pts.push(`${x1},${y1}`, `${x1 + this.dir * along},${y1}`);
+      pts.push(`${x1},${y1}`, `${x1 + dir * along},${y1}`);
     }
     this.line.setAttribute('points', pts.join(' '));
-    if (!this.labelWidth) this.labelWidth = this.label.offsetWidth;
-    const lx = this.dir > 0 ? x2 + 10 : x2 - 10 - this.labelWidth;
+    const lx = dir > 0 ? x2 + 10 : x2 - 10 - this.labelWidth;
     this.label.style.transform = `translate(${lx.toFixed(1)}px, ${(y1 - 7).toFixed(1)}px)`;
     this.label.style.opacity = String(Math.max(0, this.drawn.t * 1.4 - 0.4));
   }

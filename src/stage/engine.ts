@@ -137,9 +137,9 @@ class Stage {
       c.mulAssign(pow(float(1).sub(smoothstep(0.3, 0.95, d)), 0.75));
       // Scrim under the text column, so the copy keeps its contrast over the scene
       const x = screenUV.x;
-      const left = this.scrim.negate().max(0).mul(smoothstep(0.62, 0.08, x));
-      const right = this.scrim.max(0).mul(smoothstep(0.38, 0.92, x));
-      c.mulAssign(float(1).sub(left.add(right).mul(0.62)));
+      const left = this.scrim.negate().max(0).mul(smoothstep(0.58, 0.04, x));
+      const right = this.scrim.max(0).mul(smoothstep(0.42, 0.96, x));
+      c.mulAssign(float(1).sub(left.add(right).mul(0.42)));
       // Grain, strongest in the midtones, refreshed at 24 fps
       const n = hash(screenCoordinate.x.add(screenCoordinate.y.mul(1931.7)).add(frame.mul(97.3)))
         .add(hash(screenCoordinate.y.add(screenCoordinate.x.mul(719.3)).add(frame.mul(13.1))))
@@ -218,7 +218,10 @@ class Stage {
     const kind = target.shape.split(':')[0];
     const base = POSES[kind] ?? POSES.project;
     const narrow = window.innerWidth < 900;
-    const pan = narrow ? 0 : target.side === 'right' ? -2.35 : target.side === 'left' ? 2.35 : kind === 'cloud' ? -2.7 : 0;
+    // Place the sculpture in the half of the frame without text, whatever the screen width
+    const half = base.z * Math.tan((base.fov * DEG) / 2) * (window.innerWidth / window.innerHeight);
+    const away = target.side === 'right' ? -0.44 : target.side === 'left' ? 0.44 : kind === 'cloud' ? -0.48 : 0;
+    const pan = narrow ? 0 : away * half;
     if (!narrow) return { ...base, x: pan };
     // Narrow screens: the sculpture stands in the top third, wider lens, text reads below it
     const z = base.z + 2;
@@ -293,6 +296,8 @@ class Stage {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    // The framing depends on the aspect: place the sculpture again
+    if (this.target && this.particles) this.applyPose(this.target);
     if (this.reduce.matches) this.render();
   }
 
