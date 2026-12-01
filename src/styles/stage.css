@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+/* The overhauled pages: a dark stage with the 3D scene behind the content.
+   Geist for text, Geist Mono for the interface chrome. */
+
+:root {
+  --bg: #060709;
+  --fg: #e7e9ed;
+  --muted: #8a909a;
+  --faint: #4b5059;
+  --line: rgb(231 233 237 / 0.09);
+  --line-strong: rgb(231 233 237 / 0.18);
+  --accent: #9cb7ff;
+  --live: #63e0a3;
+  --wip: #f2c46d;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-live: var(--live);
+  --color-wip: var(--wip);
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
+}
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+}
+
+@layer components {
+  /* Interface chrome: small mono caps */
+  .ui {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* Thin rule that draws itself in (scaleX animated by the page script) */
+  .rule {
+    height: 1px;
+    background: var(--line-strong);
+    transform-origin: left;
+  }
+
+  /* Text over the scene: a halo in the stage color keeps it readable without a panel */
+  .over-scene {
+    text-shadow:
+      0 0 1px var(--bg),
+      0 0 6px var(--bg),
+      0 0 18px rgb(6 7 9 / 0.85);
+  }
+
+  /* Link with a line that grows under it */
+  .link-line {
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px;
+    transition: background-size 400ms cubic-bezier(0.2, 0.7, 0.1, 1);
+  }
+  .link-line:hover,
+  .link-line:focus-visible {
+    background-size: 100% 1px;
+  }
+}
+
+/* Before the page script runs, revealed elements wait invisible; without JS they show */
+.js [data-reveal] {
+  opacity: 0;
+}
+.js [data-split] {
+  visibility: hidden;
+}
+/* If the page script never runs, show everything anyway after a moment */
+.js:not(.page-ready) :is([data-reveal], [data-split]) {
+  animation: page-failsafe 0.6s 2.5s forwards;
+}
+@keyframes page-failsafe {
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal] {
+    opacity: 1;
+  }
+  .js [data-split] {
+    visibility: visible;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
