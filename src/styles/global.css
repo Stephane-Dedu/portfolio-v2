@@ -189,6 +189,31 @@ body {
   }
 }
 
+/* Blog hall: behind the list on phones; from tablets up, the racks show at full strength
+   beside the column and the aisle stays visible behind it, fading out at the top and bottom.
+   The column's text carries a halo in the page color, so it reads over the hall. */
+.dc-mask {
+  mask-image: linear-gradient(rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.34) 35%, rgb(0 0 0 / 0.28) 75%, transparent);
+}
+@media (min-width: 640px) {
+  .dc-mask {
+    mask-image:
+      linear-gradient(transparent, #000 12% 88%, transparent),
+      linear-gradient(
+        to right,
+        #000 calc(50% - 28rem),
+        rgb(0 0 0 / 0.75) calc(50% - 24rem),
+        rgb(0 0 0 / 0.5) calc(50% - 20.5rem),
+        rgb(0 0 0 / 0.42) calc(50% - 18.5rem) calc(50% + 18.5rem),
+        rgb(0 0 0 / 0.5) calc(50% + 20.5rem),
+        rgb(0 0 0 / 0.75) calc(50% + 24rem),
+        #000 calc(50% + 28rem)
+      );
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+}
+
 /* Readable text over the ASCII clouds without a panel: a halo in the page color */
 .text-halo {
   text-shadow:

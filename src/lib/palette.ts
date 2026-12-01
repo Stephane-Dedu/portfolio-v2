@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 export type RGB = [number, number, number];
-export type Palette = { ink: RGB; paper: RGB; bg: RGB; accent: RGB; dark: boolean };
+export type Palette = { ink: RGB; paper: RGB; bg: RGB; accent: RGB; ok: RGB; dark: boolean };
 
 const hexToRgb = (value: string): RGB => {
   const hex = value.trim().replace('#', '');
@@ -17,6 +17,7 @@ export const readPalette = (): Palette => {
     paper: hexToRgb(css.getPropertyValue('--surface')),
     bg: hexToRgb(css.getPropertyValue('--bg')),
     accent: hexToRgb(css.getPropertyValue('--accent')),
+    ok: hexToRgb(css.getPropertyValue('--ok')),
     dark: document.documentElement.dataset.theme === 'dark',
   };
 };
