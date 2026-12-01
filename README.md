@@ -22,9 +22,18 @@ Node 22.22+ (`.tool-versions` pins 24.21.0 for asdf).
 | Code, labels, terminal UI | JetBrains Mono | `@fontsource-variable/jetbrains-mono` |
 | Experience, certifications | M PLUS Rounded 1c (latin subset) | `@fontsource/m-plus-rounded-1c` |
 
-Wremena comes from [type.tmpstate.net](https://type.tmpstate.net/preview/Wremena) (free "order"). Put the WOFF2 files in
-`public/fonts/wremena/` as `Wremena-Light.woff2`, `Wremena-Regular.woff2` and `Wremena-Bold.woff2`; the
-`@font-face` rules are at the top of `src/styles/global.css`. Until they are there, text falls back to Iowan Old Style / Georgia.
+Wremena comes from [type.tmpstate.net](https://type.tmpstate.net/preview/Wremena) (free "order"). It is not shipped yet, so
+text falls back to Iowan Old Style / Georgia. To add it, put the WOFF2 files in `public/fonts/wremena/` as
+`Wremena-Light.woff2`, `Wremena-Regular.woff2` and `Wremena-Bold.woff2`, then add these rules at the top of both
+`src/styles/global.css` and `src/styles/stage.css` (Light is mapped to the normal weight, so running text is light):
+
+```css
+@font-face { font-family: "Wremena"; src: url("/fonts/wremena/Wremena-Light.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Wremena"; src: url("/fonts/wremena/Wremena-Regular.woff2") format("woff2"); font-weight: 500 600; font-display: swap; }
+@font-face { font-family: "Wremena"; src: url("/fonts/wremena/Wremena-Bold.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
+```
+
+Keep the rules out while the files are missing: each one costs a request that CloudFront answers with the home page.
 
 ## Where things are
 

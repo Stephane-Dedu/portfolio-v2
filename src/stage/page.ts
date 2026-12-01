@@ -39,8 +39,14 @@ export function startPage() {
       );
     });
 
-    // Titles: lines slide up out of a mask, once the fonts are in so the lines are right
-    document.fonts.ready.then(() => {
+    // Titles: lines slide up out of a mask, once their font (Eczar) is in so the lines break
+    // where they will stay. Only that font: document.fonts.ready would also wait for the mono
+    // and rounded faces further down. autoSplit re-splits if it arrives after the timeout.
+    const titleFont = Promise.race([
+      document.fonts.load('700 1em "Eczar Variable"'),
+      new Promise((resolve) => setTimeout(resolve, 1500)),
+    ]).catch(() => {});
+    titleFont.then(() => {
       document.querySelectorAll<HTMLElement>('[data-split]').forEach((el) => {
         SplitText.create(el, {
           type: 'lines',
@@ -76,12 +82,15 @@ export function startPage() {
     document.querySelectorAll<HTMLElement>('[data-marker]').forEach(attachMarker);
   }
 
-  // The stage: three.js and its shaders only load once the page has settled
+  // The stage: its code (three.js, most of the page's weight) downloads right away, alongside
+  // the fonts, and starts once the page is idle so it doesn't hold up the first frames
   const canvas = document.querySelector<HTMLCanvasElement>('[data-stage]');
   const labels = document.querySelector<HTMLElement>('[data-stage-labels]');
   if (canvas && labels) {
+    const engine = import('./engine');
+    engine.catch(() => {});
     idle(() => {
-      import('./engine')
+      engine
         .then(({ startStage }) => startStage(canvas, labels))
         .catch(() => {
           // No WebGL / WebGPU: the page stands on its own

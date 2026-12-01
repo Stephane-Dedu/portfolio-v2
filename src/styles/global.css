@@ -1,30 +1,9 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
-/* Wremena (Roman Gornitsky / Temporary State), free from type.tmpstate.net.
-   Files go in public/fonts/wremena/. The Light cut is mapped to the normal weight,
-   so running text is light by default and other faces keep their own weights. */
-@font-face {
-  font-family: "Wremena";
-  src: url("/fonts/wremena/Wremena-Light.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Wremena";
-  src: url("/fonts/wremena/Wremena-Regular.woff2") format("woff2");
-  font-weight: 500 600;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Wremena";
-  src: url("/fonts/wremena/Wremena-Bold.woff2") format("woff2");
-  font-weight: 700 900;
-  font-style: normal;
-  font-display: swap;
-}
+/* Wremena is not shipped yet, so text uses its serif fallback. Its @font-face rules stay out
+   until the files are in public/fonts/wremena/ (see README): a rule pointing at a missing
+   file costs a request per weight, answered by CloudFront with the home page. */
 
 /* ---------- Tokens ---------- */
 :root {
