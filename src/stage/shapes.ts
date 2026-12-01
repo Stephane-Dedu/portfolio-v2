@@ -247,33 +247,104 @@ function fissureShape(n: number): Shape {
   return c.finish(n, r);
 }
 
-/** vLLM on EKS: a GPU package, tilted toward the viewer: substrate, die, core grid, pins. */
+/**
+ * vLLM on EKS: a graphics card, fans toward the viewer. Shroud with two fan openings, swept
+ * fan blades and hubs, heatsink fins along the top edge, a light bar, the PCIe bracket with
+ * its ports, the board and its gold fingers below, a power connector on top.
+ */
 function gpuShape(n: number): Shape {
   const r = rng(202);
-  const c = new Cloud();
-  const pts = new Cloud();
-  box(pts, r, Math.round(n * 0.55), 0, 0, 0, 2.6, 0.12, 2.6, 0.45, 0.5);
-  box(pts, r, Math.round(n * 0.35), 0, 0.15, 0, 1.3, 0.18, 1.3, 0.8, 0.55);
-  // Core grid on the die: bright dots
-  for (let i = 0; i < n * 0.25; i++) {
-    const gx = Math.floor(r() * 12);
-    const gz = Math.floor(r() * 12);
-    pts.add(-0.55 + gx * 0.1 + (r() - 0.5) * 0.03, 0.245, -0.55 + gz * 0.1 + (r() - 0.5) * 0.03, 1);
+  const card = new Cloud();
+  const L = 3.3; // length
+  const H = 1.32; // height
+  const T = 0.48; // thickness (two slots)
+  const front = T / 2;
+  const x0 = -L / 2 + 0.1; // the shroud starts just after the bracket
+  const fans = [-0.58, 0.82].map((x) => ({ x, R: 0.52 }));
+  const inFan = (x: number, y: number) => fans.some((f) => Math.hypot(x - f.x, y) < f.R + 0.015);
+
+  // Shroud face, around the fan openings, with its outline drawn harder
+  for (let i = 0; i < n * 0.42; i++) {
+    let x = x0 + r() * (L / 2 - x0);
+    let y = (r() - 0.5) * H;
+    if (r() < 0.22) r() < 0.5 ? (y = Math.sign(y) * (H / 2)) : (x = r() < 0.5 ? x0 : L / 2);
+    if (inFan(x, y)) continue;
+    const edge = Math.abs(y) > H / 2 - 0.01 || x <= x0 + 0.01 || x >= L / 2 - 0.01;
+    card.add(x, y, front, edge ? 0.95 : 0.55);
   }
-  // HBM stacks on the sides
-  for (const sx of [-1, 1]) {
-    for (const sz of [-0.4, 0.4]) box(pts, r, Math.round(n * 0.04), sx * 0.95, 0.14, sz, 0.32, 0.16, 0.5, 0.65, 0.6);
+  // Light bar along the top of the shroud
+  for (let i = 0; i < n * 0.04; i++) card.add(0.05 + r() * (L / 2 - 0.3), H / 2 - 0.075 + (r() - 0.5) * 0.02, front + 0.004, 1.2);
+
+  for (const f of fans) {
+    // Rim of the opening, and the fan frame set just behind it
+    for (let i = 0; i < n * 0.035; i++) {
+      const a = r() * TAU;
+      const rr = f.R + (r() - 0.5) * 0.025;
+      card.add(f.x + Math.cos(a) * rr, Math.sin(a) * rr, front, 1);
+    }
+    // Nine swept blades, slightly pitched, set back from the face
+    for (let i = 0; i < n * 0.1; i++) {
+      const blade = Math.floor(r() * 9);
+      const t = r();
+      const u = r() - 0.5;
+      const rr = 0.14 + t * (f.R - 0.19);
+      const a = (blade / 9) * TAU + t * 0.95 + u * 0.36;
+      card.add(f.x + Math.cos(a) * rr, Math.sin(a) * rr, front - 0.07 + u * 0.05, 0.8 + 0.15 * t);
+    }
+    // Hub, with a ring around its sticker
+    for (let i = 0; i < n * 0.025; i++) {
+      const a = r() * TAU;
+      const rr = r() < 0.35 ? 0.135 : Math.sqrt(r()) * 0.13;
+      card.add(f.x + Math.cos(a) * rr, Math.sin(a) * rr, front - 0.035, rr > 0.13 ? 1 : 0.7);
+    }
   }
-  // Tilt it toward the viewer: rotate about x so the die faces the camera, then lift
-  const a = 1.05;
-  const ca = Math.cos(a);
-  const sa = Math.sin(a);
-  for (let i = 0; i < pts.x.length; i++) {
-    const y = pts.y[i];
-    const z = pts.z[i];
-    c.add(pts.x[i], 1.6 + y * ca - z * sa, y * sa + z * ca, pts.s[i]);
+
+  // Heatsink fins seen through the top and bottom edges: thin plates every few millimetres
+  for (let i = 0; i < n * 0.12; i++) {
+    const x = x0 + 0.08 + Math.floor(r() * 52) * ((L / 2 - x0 - 0.16) / 52);
+    const top = r() < 0.7;
+    const y = (top ? 1 : -1) * (H / 2 - r() * 0.05);
+    card.add(x, y, -T / 2 + 0.06 + r() * (T - 0.1), top ? 0.75 : 0.45);
   }
-  return c.finish(n, r);
+  // Back plate and the far end, dimmer
+  for (let i = 0; i < n * 0.08; i++) card.add(x0 + r() * (L / 2 - x0), (r() - 0.5) * H, -T / 2, 0.38);
+  for (let i = 0; i < n * 0.03; i++) card.add(L / 2, (r() - 0.5) * H, (r() - 0.5) * T, 0.5);
+
+  // PCIe bracket: a plate across the end, taller than the card, with its ports and vents cut out
+  const ports = [-0.32, -0.08, 0.16, 0.4].map((y) => ({ y, h: 0.12 }));
+  for (let i = 0; i < n * 0.07; i++) {
+    const y = -H / 2 - 0.16 + r() * (H + 0.2);
+    const z = (r() - 0.5) * (T + 0.04);
+    const port = ports.some((p) => Math.abs(y - p.y) < p.h / 2 && Math.abs(z - 0.08) < 0.11);
+    const vent = y > 0.5 && Math.floor((z + 0.3) * 22) % 2 === 0;
+    if (port || vent) continue;
+    card.add(-L / 2, y, z, 0.62);
+  }
+  // Its tab bent over the top
+  for (let i = 0; i < n * 0.01; i++) card.add(-L / 2 - r() * 0.14, H / 2 + 0.04, (r() - 0.5) * (T + 0.04), 0.6);
+
+  // The board below the shroud and its gold fingers
+  for (let i = 0; i < n * 0.05; i++) {
+    const x = x0 + r() * (L / 2 - x0 - 0.05);
+    const y = -H / 2 - r() * 0.09;
+    const finger = x > -1.1 && x < 0.45 && y < -H / 2 - 0.03;
+    if (finger && Math.floor((x + 1.1) * 38) % 2 === 1) continue;
+    card.add(x, y, -T / 2 + 0.05, finger ? 1.15 : 0.5);
+  }
+  // Power connector on top, near the far end
+  box(card, r, Math.round(n * 0.025), L / 2 - 0.55, H / 2 + 0.07, -0.04, 0.34, 0.14, 0.2, 0.65, 0.6);
+
+  // Stand it in the air, leaning back a little so the fins show
+  const out = new Cloud();
+  const tilt = -0.1;
+  const ct = Math.cos(tilt);
+  const st = Math.sin(tilt);
+  for (let i = 0; i < card.x.length; i++) {
+    const y = card.y[i];
+    const z = card.z[i];
+    out.add(card.x[i], 1.72 + y * ct - z * st, y * st + z * ct, card.s[i]);
+  }
+  return out.finish(n, r);
 }
 
 /** Tenkaichi in the browser: a game controller, extruded from a drawing. */
