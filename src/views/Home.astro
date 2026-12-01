@@ -19,8 +19,13 @@ const t = useTranslations(lang);
 const projects = inLang(await getCollection('projects'), lang).sort((a, b) => a.data.order - b.data.order);
 const posts = inLang(await getCollection('blog'), lang).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 const [pitchBefore, pitchAfter] = site.pitch[lang].split(site.pitchEmphasis[lang]);
-const now = site.experience.find((e) => e.current);
 const pad = (n: number) => String(n).padStart(2, '0');
+// Certifications in short under the role, detailed further down
+const heroCerts = ['CKA', 'CKS', 'SAA', 'TFA']
+  .map((code) => site.certs.find((c) => c.code === code))
+  .filter((c) => c !== undefined)
+  .map((c) => (c.issuer === 'AWS' ? `AWS ${c.code}` : c.code))
+  .join(' / ');
 
 // Steps of the path sculpture, one per job and degree
 const timeline = [
@@ -66,23 +71,17 @@ const copy = {
   </div>
 
   <!-- ───────── Hero ───────── -->
-  <section data-shape="cloud" data-side="center" data-label={site.domain} class="relative flex min-h-svh items-end">
-    <div class="over-scene wrap pt-28 pb-16 sm:pb-24">
+  <section data-shape="cloud" data-side="center" data-label={site.domain} class="relative flex min-h-[86svh] items-center">
+    <div class="over-scene wrap pt-24 pb-12">
       <div class="max-w-xl 2xl:max-w-2xl">
-        {
-          now && (
-            <p class="label flex items-center gap-2" data-reveal>
-              <span class="relative flex size-1.5">
-                <span class="absolute inset-0 animate-ping rounded-full bg-ok/60" />
-                <span class="relative size-1.5 rounded-full bg-ok" />
-              </span>
-              {now.role[lang]} · {now.company}
-            </p>
-          )
-        }
-        <p class="label mt-6" data-reveal><span class="text-accent">~</span> $ whoami</p>
+        <p class="label" data-reveal><span class="text-accent">~</span> $ whoami</p>
         <h1 data-split class="mt-4 text-5xl leading-[0.95] font-bold tracking-tight sm:text-7xl 2xl:text-8xl">{site.name}</h1>
-        <p class="mt-5 font-mono text-sm text-muted sm:text-base" data-reveal>{site.role}</p>
+        <p class="mt-5 font-mono text-sm text-muted sm:text-base" data-reveal>
+          {site.role} · {site.learning[lang]}
+        </p>
+        <p class="mt-1.5 font-mono text-xs text-faint" data-reveal>
+          <a href="#certifications" class="transition-colors hover:text-muted">{heroCerts}</a>
+        </p>
         <p class="mt-8 max-w-[34ch] text-2xl leading-snug text-muted sm:text-3xl sm:leading-snug 2xl:text-4xl 2xl:leading-snug" data-reveal>
           {pitchBefore}<strong class="font-display font-semibold text-fg">{site.pitchEmphasis[lang]}</strong>{pitchAfter}
         </p>
@@ -106,7 +105,7 @@ const copy = {
   </section>
 
   <!-- ───────── Certifications ───────── -->
-  <section class="relative py-24 sm:py-32">
+  <section id="certifications" class="relative scroll-mt-20 py-24 sm:py-32">
     <div class="over-scene wrap">
       <div class="max-w-md xl:max-w-lg 2xl:max-w-xl">
         <p class="label mb-4" data-reveal>{t('home.certifications')}</p>

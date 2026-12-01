@@ -10,10 +10,14 @@ type Span = { id: string; start: string; end?: string; emblem: Emblem };
 export const site = {
   name: 'Stéphane Dedu',
   domain: 'sdedu.cloud',
-  role: 'DevOps · SRE · Cloud Engineer',
+  role: 'SRE / Cloud Engineer',
+  learning: {
+    en: 'learning AI infra & inference engineering',
+    fr: 'j’apprends l’infra IA & l’inference engineering',
+  } as Localized,
   pitch: {
-    en: 'I got into infrastructure from the application side. After a year shipping Python microservices to Kubernetes, I now work on reliability, platform tooling and Kubernetes security.',
-    fr: 'Je suis arrivé à l’infra par le côté applicatif : après un an à livrer des microservices Python sur Kubernetes, je travaille maintenant sur la fiabilité, l’outillage plateforme et la sécurité Kubernetes.',
+    en: 'Currently SRE at Welcome to the Jungle. I came to infra from the application side, building AI agents and shipping microservices to Kubernetes, and now work on reliability, platform tooling and Kubernetes security.',
+    fr: 'Actuellement SRE chez Welcome to the Jungle. Je suis arrivé à l’infra par le côté applicatif, en construisant des agents IA et en déployant des microservices sur Kubernetes, et je travaille maintenant sur la fiabilité, l’outillage plateforme et la sécurité Kubernetes.',
   } as Localized,
   pitchEmphasis: {
     en: 'reliability, platform tooling and Kubernetes security',
@@ -79,7 +83,7 @@ export const site = {
     {
       code: 'CKS',
       name: 'Certified Kubernetes Security Specialist',
-      issuer: 'Linux Foundation',
+      issuer: 'CNCF',
       issued: { en: 'Jul 2026', fr: 'juil. 2026' },
       icon: 'kubernetes',
       verify: 'https://www.credly.com/badges/ed54f617-6eb1-499a-8fcc-968e5a9b1686',
