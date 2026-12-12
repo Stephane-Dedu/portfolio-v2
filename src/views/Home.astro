@@ -81,8 +81,7 @@ const copy = {
         </p>
         <div class="mt-10 flex flex-wrap gap-2 font-mono" data-reveal>
           <a
-            href={site.cv}
-            download
+            href={site.cv[lang]}
             class="inline-flex items-center gap-2 rounded-md bg-fg px-3.5 py-2 text-sm font-medium text-bg transition-opacity hover:opacity-85"
           >
             CV <span aria-hidden="true">↓</span>
@@ -298,8 +297,7 @@ const copy = {
       <div class="mt-8 flex flex-wrap items-center justify-between gap-6 border-t border-line pt-6">
         <p class="flex flex-wrap gap-2 font-mono">
           <a
-            href={site.cv}
-            download
+            href={site.cv[lang]}
             class="inline-flex items-center gap-2 rounded-md bg-fg px-3.5 py-2 text-sm font-medium text-bg transition-opacity hover:opacity-85"
           >
             CV <span aria-hidden="true">↓</span>

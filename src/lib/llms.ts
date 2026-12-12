@@ -114,7 +114,7 @@ export async function llmsTxt(siteUrl: URL) {
     `## Certifications\n${site.certs
       .map((cert) => `- [${cert.name}](${cert.verify}): ${cert.issuer}, ${cert.issued.en}, verifiable on Credly`)
       .join('\n')}`,
-    `## Contact\n- [CV (PDF)](${url(site.cv)})\n- [GitHub](${site.github})\n- [LinkedIn](${site.linkedin})`,
+    `## Contact\n- [CV (PDF, English)](${site.cv.en})\n- [CV (PDF, French)](${site.cv.fr})\n- [GitHub](${site.github})\n- [LinkedIn](${site.linkedin})`,
     `## Optional\n${[
       `- [Version française](${url('/fr')}): same content in French`,
       ...fr.projects.map((project) => `- [${project.data.title} (FR)](${url(`/fr/projects/${entrySlug(project.id)}.md`)})`),

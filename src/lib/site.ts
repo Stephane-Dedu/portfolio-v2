@@ -25,7 +25,11 @@ export const site = {
   } as Localized,
   github: 'https://github.com/Stephane-Dedu',
   linkedin: 'https://www.linkedin.com/in/st%C3%A9phane-dedu-14579a266/',
-  cv: '/CV_DEDU_STEPHANE_DEVOPS_ALTERNANCE.pdf',
+  /** Published from the CV editor (cv.sdedu.cloud): the version picked there for each language. */
+  cv: {
+    en: 'https://cv.sdedu.cloud/public/en.pdf',
+    fr: 'https://cv.sdedu.cloud/public/fr.pdf',
+  } as Localized,
   experience: [
     {
       role: { en: 'SRE (apprentice)', fr: 'SRE (alternance)' },
