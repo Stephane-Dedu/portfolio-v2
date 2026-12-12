@@ -49,7 +49,7 @@ const paletteItems = [
     hint: p.data.tags[0],
     href: localize(lang, `/blog/${entrySlug(p.id)}`),
   })),
-  { group: t('palette.links'), label: t('palette.cv'), hint: 'pdf', href: site.cv },
+  { group: t('palette.links'), label: t('palette.cv'), hint: 'pdf', href: site.cv[lang] },
   { group: t('palette.links'), label: 'GitHub', hint: 'Stephane-Dedu', href: site.github },
   { group: t('palette.links'), label: 'LinkedIn', href: site.linkedin },
   { group: t('palette.actions'), label: t('palette.lang'), hint: otherLang(lang), href: alternates[otherLang(lang)] },
