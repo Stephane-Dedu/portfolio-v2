@@ -1,0 +1,193 @@
+---
+title: "LiveHound: the API returns 200, the user gets nothing"
+excerpt: "Some release bugs leave no error and no alert. I’m building a tool that finds them, proves them on the real builds, then checks that users have recovered."
+date: 2026-12-22
+tags: [SRE, Observability, Rust, Playwright]
+---
+import Checklist from '../../../components/Checklist.astro';
+import LivehoundFigure from '../../../components/LivehoundFigure.astro';
+import ThemedImage from '../../../components/ThemedImage.astro';
+import consoleCase from '../../../assets/blog/livehound-console.png';
+
+## A bug nobody sees
+
+A user clicks "Export CSV". The API returns 200, and nothing happens: no exception, no error log, no file. Here is the culprit.
+
+```ts title="csv/2.8.ts" {5}
+const owners = await Promise.all(rows.map(row => ownerName(row.owner)));
+
+function ownerName(owner: string | null): Promise<string> {
+  return new Promise(resolve => {
+    if (owner !== null) resolve(owner);
+  });
+}
+```
+
+If a single project in the report has no owner, its Promise never resolves, and `Promise.all` waits forever. The server did its job, so the dashboards stay green.
+
+<LivehoundFigure
+  name="bug"
+  alt="Diagram: click, request, 200 response, then the CSV formatter that waits forever and the file that never arrives. Monitoring sees the request and the response, and all is good. The user sees the whole path, and nothing happens."
+  caption="Monitoring stops at the response. The bug starts right after it."
+/>
+
+This code comes from Daymark, a small demo app that I break on purpose. This is the kind of bug I'm building **LiveHound** for. The repo is still private and no customer uses it, but the whole loop runs on one machine, from the broken release to the closed case. That's enough to tell you how it works, and what's missing.
+
+## Counting tasks instead of requests
+
+A classic SLI counts requests. LiveHound counts **attempts**: an export starts, then it succeeds, it fails, or it is still pending after 30 seconds. A small SDK in the browser sends these events in the OpenTelemetry format, and the app itself says what a success is.
+
+```ts title="export.ts"
+const attempt = journeys.start("report.export", {
+  has_unassigned_rows: report.hasUnassignedRows,
+});
+try {
+  download(await csv(report.rows));
+  attempt.succeed();
+} catch {
+  attempt.fail("export_failed");
+}
+```
+
+With the 2.8 bug, neither `succeed` nor `fail` is ever called. The SDK notices on its own and sends `stalled`. As for `has_unassigned_rows`, it is what will tell us **who** is affected, without sending what's in the report.
+
+## The loop
+
+<LivehoundFigure
+  name="loop"
+  alt="Diagram of the loop: release 2.8 goes out, LiveHound detects by comparing 2.7 and 2.8 every minute, proves with the Playwright test run 5 times per build, you or an agent fix it with the brief, then LiveHound verifies the affected group on 2.9. If it still fails, back to the fix, otherwise the case is closed."
+  caption="LiveHound holds both ends. The patch in the middle can come from anyone."
+/>
+
+Opening a pull request from an error is something [Sentry Seer](https://docs.sentry.io/product/ai-in-sentry/seer/) and [PostHog](https://posthog.com/docs/self-driving) already do, and PostHog even measures the result afterwards. I don't see the point of doing the same thing, only worse. I'd rather start with the two moments that need proof: showing that the release broke something, and showing that it's fixed for the group of users it hit.
+
+## Detecting without crying wolf
+
+Every minute, LiveHound compares the new release with the previous one **over the same minutes**. If a provider goes down, both releases suffer equally and the difference stays at zero. It then runs the same comparison inside each group of users.
+
+<LivehoundFigure
+  name="groups"
+  alt="Chart of the failure rate per group. Every export: 1% on 2.7 (48 of 4,800) and 9.5% on 2.8 (456 of 4,800). With a project nobody owns: 1% (24 of 2,400) and 18% (432 of 2,400). The other exports: 1% (24 of 2,400) on both sides."
+  caption="Exports that fail or stall, over 24 minutes of simulated traffic."
+/>
+
+The overall number says 2.8 is in trouble. The breakdown says for whom, which is far more useful when you have to find the faulty line.
+
+By default, a case opens if the new release fails at least twice as often and 5 points more, with 100 known outcomes on each side over 10 minutes, and if it lasts 15 minutes. Below that traffic, the console says "Too quiet to judge", never "all good".
+
+It's an SRE classic: **missing data isn't good news**. A tab closed in the middle of an export counts as unknown, neither a success nor a failure, and above 20% of unknowns LiveHound refuses to conclude. The same goes for LiveHound itself: if the worker stops, every page of the console says so, because a broken detector looks a lot like a day without problems.
+
+There is no AI model in this part. It's counts and thresholds, so you can always explain why a case opened.
+
+## Proving it on the real builds
+
+A rising rate is still only a clue. To turn it into proof, a runner takes the team's Playwright test, rebuilds both releases from their commits, and runs the test five times on each. It also runs it once on the default branch, to know if the bug is still there.
+
+```text title="runner"
+LH-1/test-1/known_good  f8d28f3  5 of 5 passed
+LH-1/test-1/affected    05e8651  0 of 5 passed
+LH-1/test-1/base        05e8651  0 of 1 passed
+```
+
+On my own demo, that's easy. So I also tried the runner on [Actual Budget](https://github.com/actualbudget/actual), a real open source app, with two old bugs. The verdict was less glorious:
+
+- The first test passed 5 times out of 5 on the version that was supposed to be broken. Reading the issue again, it wasn't really a regression.
+- The second bug reproduces by hand, but the build ran out of memory in the runner.
+
+No proof in the end, but five fixes in the runner that my demo would never have asked for.
+
+## An architecture cut down to size
+
+My first version on paper had everything: ECS Fargate in private subnets, an ALB, RDS Multi-AZ, SQS and its dead-letter queue. About $780 a month before the first customer. And yet I had written about [Fissure](/blog/fissure-retex) that you should start simple ;)
+
+The current version is three small services and a PostgreSQL database, all in one Docker Compose file. A machine with 2 cores and 8 GB was enough, with a runner building the demo app next to it.
+
+<LivehoundFigure
+  name="system"
+  alt="Diagram: on your side, the web app, CI, the runner and the team. On LiveHound’s side, the API, the console, PostgreSQL and the worker. The app sends its events with the lh_ingest_ key, CI its deployments with lh_deploy_, the runner asks for work with lh_runner_, and the team opens the console with lh_member_. Every connection starts on your side."
+  caption="Every arrow starts on your side. LiveHound never comes in, and doesn’t read your repo."
+/>
+
+Three choices carry the rest.
+
+### The runner comes to get its work
+
+At first, the worker was supposed to start containers. Now the runner sits where the code already is, in the customer's CI for example, and asks the API if there is a test to run. A job holds a commit and a file name, never a command. Even someone who took control of LiveHound could only have code tested that the customer already has.
+
+### PostgreSQL is the only queue
+
+```sql title="jobs"
+SELECT id FROM jobs
+WHERE kind = 'test' AND state = 'ready'
+ORDER BY ready_at LIMIT 1
+FOR UPDATE SKIP LOCKED
+```
+
+`SKIP LOCKED` lets several runners help themselves without taking the same job (the real query also handles expired leases). A case's change of state and the work it asks for go in the same transaction, so either both exist or neither does. With SQS, it took an outbox, a dispatcher and deduplication to get the same result. At a few jobs a day, the choice was quickly made.
+
+### One key, one use
+
+The key that sends events can't declare a deployment, and the runner's key can't read a case. If a key leaks from a web server, it can't be used to rewrite the release history.
+
+## Closing a case is harder than opening it
+
+When a case opens, LiveHound freezes the target right away: the healthy release's rate, plus one point. Nobody can move the bar after seeing the numbers. Then it takes two green lights, and the demo has three possible endings to show why.
+
+<LivehoundFigure
+  name="endings"
+  alt="Diagram of the three endings. First: 2.9 ships, the test passes, 0 of 60 fail in the affected group, the case is closed. Second: 2.9 ships, the test passes, but 5 of 60 fail, the case stays open. Third: 2.9-bad ships, 0 of 60 fail, but the test finds a missing row, the case stays open."
+  caption="Three endings for the same day. It takes both the test and production."
+/>
+
+The third one is the nastiest. In 2.9-bad, the export no longer hangs, because the "fix" drops the annoying row. Every metric is green, and the customer gets a wrong file. Only the test, which opens the CSV, notices.
+
+CI replays the first ending on an empty machine, with real builds. Here is the log of the day, slightly shortened, in minutes since the start (for the demo, a problem has to last 2 minutes instead of 15):
+
+```text title="a bad day"
++ 0m  Daymark deployed 2.7
++ 0m  Daymark deployed 2.8
++ 7m  LH-1  On 2.8, report.export fails 20% (108 of 537)
+            when has_unassigned_rows = true.
+            On 2.7 it fails 1.1% (6 of 537).
++ 8m  LH-1  Proved. The test passes on 2.7 and fails on 2.8.
++ 8m  Daymark deployed 2.9
++ 9m  LH-1  The test passes on 2.9.
++13m  LH-1  Users recovered on 2.9: 0% (0 of 60), limit 2.1%.
++13m  LH-1  Closed as recovered.
+```
+
+<ThemedImage
+  light={consoleCase}
+  dark={consoleCase}
+  alt="LiveHound console, the Who failed section of a closed case. A chart shows 18% of failures on 5.8, 1% on 5.7 and 0% on 5.9, under the 2% limit."
+  caption="Another case from the demo in the console: who failed, on which release, and the limit to meet."
+/>
+
+## Security, again
+
+The first security review found two problems worth telling, both fixed since.
+
+The first: the brief meant for a coding agent copied error messages from people's browsers. But anyone can visit a site and trigger an error there with the text of their choice. So a stranger could write instructions for an agent that changes the customer's code. The messages are now quoted as evidence, clearly separated from the instructions. An agent can still be fooled, so a person does the merge.
+
+The second: the very first runner handed its whole environment to the customer's build, secrets included. The customer's code and the runner now use two different accounts inside the image.
+
+## Where I am
+
+<Checklist
+  items={[
+    { done: true, text: 'Browser SDK, deployments reported by CI, OpenTelemetry events' },
+    { done: true, text: 'Detection per release and per group of users' },
+    { done: true, text: 'Proof on the real builds with the team’s own Playwright test' },
+    { done: true, text: 'Verification after the fix, reopening and rollback included' },
+    { done: true, text: 'Console, and everything on one machine with Docker Compose' },
+    { done: false, text: 'Writing the patch and opening the pull request' },
+    { done: false, text: 'Spotting a regression in a single browser' },
+    { done: false, text: 'Signing in with GitHub or Google, instead of one key per person' },
+    { done: false, text: 'A security review by someone else' },
+    { done: false, text: 'Real traffic' },
+  ]}
+/>
+
+The last line matters most. My thresholds hold on traffic I wrote myself, and nothing says yet that they will hold on real incidents. It's the same lesson as with my certifications: theory isn't enough, it now takes a real app and real users.
+
+Thanks for reading! ;)

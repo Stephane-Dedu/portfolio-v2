@@ -1,0 +1,401 @@
+---
+// Diagrams of the LiveHound post. Each one has a wide and a phone layout, so the
+// labels keep their size on both. `alt` says in words what the drawing shows.
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  name: 'bug' | 'loop' | 'groups' | 'system' | 'endings';
+  lang?: Lang;
+  alt: string;
+  caption?: string;
+}
+const { name, lang = 'en', alt, caption } = Astro.props;
+
+type Node = { x: number; y: number; w: number; h: number; r?: number; kind?: 'key' | 'pending'; t: string; s?: string[] };
+type Edge = { d: string; dashed?: boolean; plain?: boolean; both?: boolean };
+type Text = { x: number; y: number; t: string; at?: 'start' | 'middle' | 'end'; kind?: 'strong' | 'small' | 'accent' };
+type Bar = { x: number; y: number; w: number; on: boolean; label: string };
+type Drawing = {
+  w: number;
+  h: number;
+  frames?: { x: number; y: number; w: number; h: number }[];
+  nodes?: Node[];
+  edges?: Edge[];
+  texts?: Text[];
+  bars?: Bar[];
+};
+
+const fr = lang === 'fr';
+
+function bug(): [Drawing, Drawing] {
+  const steps: Pick<Node, 't' | 's' | 'kind'>[] = [
+    { t: fr ? 'clic' : 'click', s: ['export csv'] },
+    { t: fr ? 'requête' : 'request', s: [fr ? 'les données' : 'the data'] },
+    { t: '200 ok', s: [fr ? 'réponse' : 'response'] },
+    { t: 'csv', s: [fr ? 'attend…' : 'waiting…'], kind: 'key' },
+    { t: fr ? 'fichier' : 'file', s: [fr ? 'jamais' : 'never'], kind: 'pending' },
+  ];
+  const seen = fr ? ['le monitoring', 'tout va bien'] : ['monitoring', 'all good'];
+  const felt = fr ? ['l’utilisateur', 'il ne se passe rien'] : ['the user', 'nothing happens'];
+  return [
+    {
+      w: 576,
+      h: 150,
+      nodes: steps.map((step, i) => ({ ...step, x: 1 + i * 120.5, y: 56, w: 92, h: 48 })),
+      edges: [
+        ...[0, 1, 2, 3].map((i) => ({ d: `M${93 + i * 120.5} 80 H${120 + i * 120.5}`, dashed: i === 3 })),
+        { d: 'M121.5 44 V34 H334 V44', plain: true },
+        { d: 'M1 116 V126 H575 V116', plain: true },
+      ],
+      texts: [
+        { x: 228, y: 22, t: seen.join(fr ? ' : ' : ': '), kind: 'small' },
+        { x: 288, y: 146, t: felt.join(fr ? ' : ' : ': '), kind: 'small' },
+      ],
+    },
+    {
+      w: 316,
+      h: 340,
+      nodes: steps.map((step, i) => ({ ...step, x: 104, y: 6 + i * 70, w: 108, h: 46 })),
+      edges: [
+        ...[0, 1, 2, 3].map((i) => ({ d: `M158 ${52 + i * 70} V${74 + i * 70}`, dashed: i === 3 })),
+        { d: 'M222 76 H232 V192 H222', plain: true },
+        { d: 'M94 6 H84 V332 H94', plain: true },
+      ],
+      texts: [
+        ...seen[0].split(' ').map((t, i, all) => ({ x: 240, y: 131 - (all.length - 1) * 14 + i * 14, t, at: 'start' as const, kind: 'small' as const })),
+        { x: 240, y: 145, t: seen[1], at: 'start', kind: 'small' },
+        { x: 78, y: 159, t: felt[0], at: 'end', kind: 'small' },
+        ...(fr ? ['il ne se', 'passe rien'] : ['nothing', 'happens']).map((t, i) => ({ x: 78, y: 173 + i * 14, t, at: 'end' as const, kind: 'small' as const })),
+      ],
+    },
+  ];
+}
+
+function loop(): [Drawing, Drawing] {
+  const steps: Pick<Node, 't' | 's' | 'kind'>[] = fr
+    ? [
+        { t: 'détecter', s: ['compare 2.7 et 2.8', 'chaque minute'], kind: 'key' },
+        { t: 'prouver', s: ['test Playwright', '5 runs par build'], kind: 'key' },
+        { t: 'corriger', s: ['vous, ou un agent', 'avec le brief'], kind: 'pending' },
+        { t: 'vérifier', s: ['le groupe touché', 'sur la 2.9'], kind: 'key' },
+      ]
+    : [
+        { t: 'detect', s: ['compares 2.7 & 2.8', 'every minute'], kind: 'key' },
+        { t: 'prove', s: ['Playwright test', '5 runs per build'], kind: 'key' },
+        { t: 'fix', s: ['you, or an agent', 'with the brief'], kind: 'pending' },
+        { t: 'verify', s: ['the affected group', 'on 2.9'], kind: 'key' },
+      ];
+  const release = 'release 2.8';
+  const closed = fr ? 'cas fermé' : 'case closed';
+  const again = fr ? ['échoue', 'encore'] : ['still', 'fails'];
+  const legend = fr ? ['en bleu : LiveHound', 'en pointillés : pas LiveHound, pour l’instant'] : ['blue: LiveHound', 'dashed: not LiveHound, for now'];
+  return [
+    {
+      w: 576,
+      h: 190,
+      nodes: [
+        { x: 11, y: 2, w: 100, h: 26, r: 13, t: release },
+        ...steps.map((step, i) => ({ ...step, x: 1 + i * 151.3, y: 58, w: 120, h: 70 })),
+        { x: 465, y: 160, w: 100, h: 26, r: 13, t: closed },
+      ],
+      edges: [
+        { d: 'M61 28 V56' },
+        ...[0, 1, 2].map((i) => ({ d: `M${121 + i * 151.3} 93 H${150.5 + i * 151.3}` })),
+        { d: 'M515 58 V38 H364 V56' },
+        { d: 'M515 128 V158' },
+      ],
+      texts: [
+        { x: 439.5, y: 30, t: again.join(' '), kind: 'small' },
+        { x: 1, y: 166, t: legend[0], at: 'start', kind: 'accent' },
+        { x: 1, y: 182, t: legend[1], at: 'start', kind: 'small' },
+      ],
+    },
+    {
+      w: 316,
+      h: 488,
+      nodes: [
+        { x: 58, y: 2, w: 120, h: 26, r: 13, t: release },
+        ...steps.map((step, i) => ({ ...step, x: 38, y: 54 + i * 92, w: 160, h: 66 })),
+        { x: 58, y: 422, w: 120, h: 26, r: 13, t: closed },
+      ],
+      edges: [
+        { d: 'M118 28 V52' },
+        ...[0, 1, 2].map((i) => ({ d: `M118 ${120 + i * 92} V${144 + i * 92}` })),
+        { d: 'M198 363 H228 V271 H200' },
+        { d: 'M118 396 V420' },
+      ],
+      texts: [
+        { x: 236, y: 314, t: again[0], at: 'start', kind: 'small' },
+        { x: 236, y: 328, t: again[1], at: 'start', kind: 'small' },
+        { x: 4, y: 468, t: legend[0], at: 'start', kind: 'accent' },
+        { x: 4, y: 483, t: legend[1], at: 'start', kind: 'small' },
+      ],
+    },
+  ];
+}
+
+// Counts of the demo's recorded traffic, over the same 24 minutes on both releases
+function groups(): [Drawing, Drawing] {
+  const n = (value: number) => value.toLocaleString(fr ? 'fr-FR' : 'en-US');
+  const pct = (value: number) => (fr ? `${n(value)} %` : `${value}%`);
+  const rows = [
+    { t: fr ? 'tous les exports' : 'every export', a: [48, 4800], b: [456, 4800] },
+    { t: fr ? 'avec un projet sans responsable' : 'with a project nobody owns', a: [24, 2400], b: [432, 2400] },
+    { t: fr ? 'les autres exports' : 'the other exports', a: [24, 2400], b: [24, 2400] },
+  ];
+  const draw = (w: number, scale: number): Drawing => ({
+    w,
+    h: 214,
+    texts: [
+      { x: 14, y: 14, t: '2.7', at: 'start', kind: 'small' },
+      { x: 62, y: 14, t: '2.8', at: 'start', kind: 'small' },
+      ...rows.flatMap((row, i): Text[] => {
+        const y = 48 + i * 64;
+        return [
+          { x: 0, y, t: row.t, at: 'start', kind: 'strong' },
+          ...[row.a, row.b].map(([bad, all], j): Text => ({
+            x: ((bad / all) * 100) * scale + 8,
+            y: y + 19 + j * 15,
+            t: `${pct(Math.round((bad / all) * 1000) / 10)} (${n(bad)} / ${n(all)})`,
+            at: 'start',
+            kind: 'small',
+          })),
+        ];
+      }),
+    ],
+    bars: [
+      { x: 0, y: 5, w: 10, on: false, label: '2.7' },
+      { x: 48, y: 5, w: 10, on: true, label: '2.8' },
+      ...rows.flatMap((row, i) =>
+        [row.a, row.b].map(([bad, all], j) => ({
+          x: 0,
+          y: 48 + i * 64 + 10 + j * 15,
+          w: (bad / all) * 100 * scale,
+          on: j === 1,
+          label: `${j ? '2.8' : '2.7'}, ${row.t}: ${pct(Math.round((bad / all) * 1000) / 10)}`,
+        })),
+      ),
+    ],
+  });
+  return [draw(576, 23), draw(316, 10)];
+}
+
+function system(): [Drawing, Drawing] {
+  const [yours, team, ask] = fr ? ['chez vous', 'équipe', 'du travail ?'] : ['your side', 'team', 'any work?'];
+  const app = fr ? 'app web' : 'web app';
+  return [
+    {
+      w: 576,
+      h: 306,
+      frames: [
+        { x: 1, y: 1, w: 230, h: 304 },
+        { x: 351, y: 1, w: 224, h: 304 },
+      ],
+      nodes: [
+        { x: 14, y: 34, w: 204, h: 46, t: app, s: [fr ? 'sdk → route same-origin' : 'sdk → same-origin route'] },
+        { x: 14, y: 96, w: 204, h: 46, t: 'ci', s: ['commits + config.yml'] },
+        { x: 14, y: 158, w: 204, h: 46, t: 'runner', s: [fr ? 'Playwright sur vos builds' : 'Playwright on your builds'] },
+        { x: 14, y: 246, w: 204, h: 46, t: team, s: [fr ? 'lit les cas, agit' : 'reads cases, acts'] },
+        { x: 364, y: 34, w: 72, h: 170, kind: 'key', t: 'api' },
+        { x: 466, y: 34, w: 97, h: 64, t: 'postgresql', s: [fr ? 'et la queue' : 'and the queue'] },
+        { x: 466, y: 140, w: 97, h: 64, kind: 'key', t: 'worker', s: [fr ? 'mesure, décide' : 'counts, decides'] },
+        { x: 364, y: 246, w: 72, h: 46, t: 'console' },
+      ],
+      edges: [
+        { d: 'M218 57 H362' },
+        { d: 'M218 119 H362' },
+        { d: 'M218 181 H362' },
+        { d: 'M218 269 H362' },
+        { d: 'M400 246 V206' },
+        { d: 'M436 66 H464' },
+        { d: 'M514.5 140 V100' },
+      ],
+      texts: [
+        { x: 14, y: 21, t: yours, at: 'start', kind: 'small' },
+        { x: 364, y: 21, t: 'livehound', at: 'start', kind: 'small' },
+        { x: 291, y: 50, t: 'lh_ingest_', kind: 'small' },
+        { x: 291, y: 112, t: 'lh_deploy_', kind: 'small' },
+        { x: 291, y: 174, t: 'lh_runner_', kind: 'small' },
+        { x: 291, y: 197, t: ask, kind: 'small' },
+        { x: 291, y: 262, t: 'lh_member_', kind: 'small' },
+      ],
+    },
+    {
+      w: 316,
+      h: 296,
+      frames: [
+        { x: 1, y: 1, w: 314, h: 76 },
+        { x: 1, y: 128, w: 314, h: 167 },
+      ],
+      nodes: [
+        ...[app, 'ci', 'runner', team].map((t, i) => ({ x: 9 + i * 76, y: 30, w: 70, h: 36, t })),
+        { x: 9, y: 154, w: 204, h: 36, kind: 'key' as const, t: 'api' },
+        { x: 237, y: 154, w: 70, h: 36, t: 'console' },
+        { x: 9, y: 230, w: 90, h: 50, t: 'postgresql', s: [fr ? 'et la queue' : 'and the queue'] },
+        { x: 123, y: 230, w: 90, h: 50, kind: 'key' as const, t: 'worker', s: [fr ? 'décide' : 'decides'] },
+      ],
+      edges: [
+        ...[0, 1, 2, 3].map((i) => ({ d: `M${44 + i * 76} 106 V152` })),
+        ...[0, 1, 2, 3].map((i) => ({ d: `M${44 + i * 76} 66 V84`, plain: true })),
+        { d: 'M237 172 H215' },
+        { d: 'M54 190 V228' },
+        { d: 'M123 255 H101' },
+      ],
+      texts: [
+        { x: 9, y: 19, t: yours, at: 'start', kind: 'small' },
+        { x: 307, y: 284, t: 'livehound', at: 'end', kind: 'small' },
+        ...['ingest', 'deploy', 'runner', 'member'].map((t, i): Text => ({ x: 44 + i * 76, y: 98, t: `lh_${t}_`, kind: 'small' })),
+      ],
+    },
+  ];
+}
+
+function endings(): [Drawing, Drawing] {
+  const heads = fr ? ['livré', 'le test', 'le groupe touché', 'le cas'] : ['shipped', 'the test', 'the affected group', 'the case'];
+  const [pass, lost, none, some, closed, open] = fr
+    ? ['✓ passe', '✗ ligne perdue', '✓ 0 échec sur 60', '✗ 5 échecs sur 60', 'fermé', 'reste ouvert']
+    : ['✓ passes', '✗ row missing', '✓ 0 of 60 fail', '✗ 5 of 60 fail', 'closed', 'stays open'];
+  const rows = [
+    ['2.9', pass, none, closed],
+    ['2.9', pass, some, open],
+    ['2.9-bad', lost, none, open],
+  ];
+  const short = [
+    ['2.9', '✓', '0 / 60', closed],
+    ['2.9', '✓', '5 / 60', fr ? 'ouvert' : 'open'],
+    ['2.9-bad', '✗', '0 / 60', fr ? 'ouvert' : 'open'],
+  ];
+  const draw = (w: number, table: string[][], titles: string[], cols: [number, number][]): Drawing => ({
+    w,
+    h: 166,
+    nodes: table.flatMap((row, i) =>
+      row.map((t, j): Node => ({
+        x: cols[j][0],
+        y: 30 + i * 50,
+        w: cols[j][1],
+        h: 34,
+        r: j === 0 || j === 3 ? 17 : 6,
+        t,
+        kind: j === 3 && i === 0 ? 'key' : (j === 1 && i === 2) || (j === 2 && i === 1) ? 'pending' : undefined,
+      })),
+    ),
+    edges: table.flatMap((_, i) =>
+      [0, 1, 2].map((j) => ({ d: `M${cols[j][0] + cols[j][1]} ${47 + i * 50} H${cols[j + 1][0] - 2}` })),
+    ),
+    texts: titles.map((t, j) => ({ x: cols[j][0] + cols[j][1] / 2, y: 14, t, kind: 'small' })),
+  });
+  return [
+    draw(576, rows, heads, [[1, 78], [105, 136], [267, 154], [447, 128]]),
+    draw(316, short, fr ? ['livré', 'test', 'échecs', 'cas'] : ['shipped', 'test', 'fail', 'case'], [[1, 72], [93, 44], [157, 70], [247, 68]]),
+  ];
+}
+
+const [wide, phone] = { bug, loop, groups, system, endings }[name]();
+const layouts = [
+  { id: `lh-${name}-wide`, drawing: wide, show: 'hidden sm:block' },
+  { id: `lh-${name}-phone`, drawing: phone, show: 'sm:hidden' },
+];
+const LINE = 14;
+const firstLine = (node: Node) => node.y + node.h / 2 - ((node.s?.length ?? 0) * LINE) / 2 + 4;
+---
+
+<figure class="not-prose my-10">
+  <div class="rounded-lg border border-line bg-surface p-3 sm:p-4" role="img" aria-label={alt}>
+    {
+      layouts.map(({ id, drawing, show }) => (
+        <svg viewBox={`0 0 ${drawing.w} ${drawing.h}`} class:list={['diagram h-auto w-full', show]} aria-hidden="true">
+          <defs>
+            <marker id={id} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0 0 L8 4 L0 8 z" class="head" />
+            </marker>
+          </defs>
+          {drawing.frames?.map((frame) => <rect class="frame" x={frame.x} y={frame.y} width={frame.w} height={frame.h} rx="8" />)}
+          {drawing.edges?.map((edge) => (
+            <path class:list={['edge', edge.dashed && 'dashed']} d={edge.d} marker-end={edge.plain ? undefined : `url(#${id})`} />
+          ))}
+          {drawing.nodes?.map((node) => (
+            <>
+              <rect class:list={['node', node.kind]} x={node.x} y={node.y} width={node.w} height={node.h} rx={node.r ?? 6} />
+              <text class="t strong" x={node.x + node.w / 2} y={firstLine(node)}>{node.t}</text>
+              {node.s?.map((line, i) => (
+                <text class="t small" x={node.x + node.w / 2} y={firstLine(node) + (i + 1) * LINE + 1}>{line}</text>
+              ))}
+            </>
+          ))}
+          {drawing.bars?.map((bar) => (
+            <rect class:list={['bar', bar.on && 'on']} x={bar.x} y={bar.y} width={bar.w} height="11" rx="2">
+              <title>{bar.label}</title>
+            </rect>
+          ))}
+          {drawing.texts?.map((text) => (
+            <text class:list={['t', text.kind, text.at]} x={text.x} y={text.y}>{text.t}</text>
+          ))}
+        </svg>
+      ))
+    }
+  </div>
+  {caption && <figcaption class="label mt-3">{caption}</figcaption>}
+</figure>
+
+<style>
+  .node {
+    fill: var(--bg);
+    stroke: var(--fg);
+    stroke-opacity: 0.55;
+    stroke-width: 1.1;
+  }
+  .node.key {
+    stroke: var(--accent);
+    stroke-opacity: 1;
+  }
+  .node.pending {
+    stroke-dasharray: 4 3;
+  }
+  .frame {
+    fill: none;
+    stroke: var(--faint);
+    stroke-dasharray: 3 3;
+  }
+  .edge {
+    fill: none;
+    stroke: var(--fg);
+    stroke-opacity: 0.6;
+    stroke-width: 1.1;
+  }
+  .edge.dashed {
+    stroke-dasharray: 3 3;
+  }
+  .head {
+    fill: var(--fg);
+    fill-opacity: 0.6;
+  }
+  .bar {
+    fill: var(--muted);
+  }
+  .bar.on {
+    fill: var(--accent);
+  }
+  .t {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    fill: var(--fg);
+    text-anchor: middle;
+  }
+  .t.start {
+    text-anchor: start;
+  }
+  .t.end {
+    text-anchor: end;
+  }
+  .t.strong {
+    font-weight: 600;
+  }
+  .t.small {
+    font-size: 10px;
+    fill: var(--muted);
+  }
+  .t.accent {
+    font-size: 10px;
+    fill: var(--accent);
+  }
+</style>
