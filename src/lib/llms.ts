@@ -20,7 +20,7 @@ export function mdxToMarkdown(body = '', siteUrl?: URL) {
         .map(([, done, text]) => `- [${done === 'true' ? 'x' : ' '}] ${text}`)
         .join('\n'),
     )
-    .replace(/<ThemedImage[\s\S]*?alt="([^"]*)"[\s\S]*?\/>/g, (_, alt) => `*${alt}*`)
+    .replace(/<(?:ThemedImage|LivehoundFigure)\b[\s\S]*?alt="([^"]*)"[\s\S]*?\/>/g, (_, alt) => `*${alt}*`)
     .replace(/<Callout([^>]*)>([\s\S]*?)<\/Callout>/g, (_, attrs: string, inner: string) => {
       const title = attrs.match(/title="([^"]*)"/)?.[1];
       return (title ? `**${title}**\n\n` : '') + inner.trim();
