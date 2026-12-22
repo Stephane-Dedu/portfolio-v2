@@ -35,7 +35,7 @@ const toc = headings.filter((h) => h.depth === 2);
       <p class="label mt-5 flex flex-wrap gap-x-3">{tags.map((tag) => <span>#{tag.toLowerCase()}</span>)}</p>
     </header>
 
-    <div class="mt-12 grid gap-12 border-t border-line pt-12 lg:grid-cols-[minmax(0,1fr)_220px]">
+    <div class="mt-12 grid grid-cols-[minmax(0,1fr)] gap-12 border-t border-line pt-12 lg:grid-cols-[minmax(0,1fr)_220px]">
       <div class="article prose" data-article>
         <Content />
       </div>
