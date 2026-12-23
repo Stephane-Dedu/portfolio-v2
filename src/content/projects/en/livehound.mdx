@@ -1,0 +1,67 @@
+---
+title: LiveHound
+summary: A tool that finds the release bugs users suffer without any error showing up, proves them on the real builds, then checks that the fix really worked.
+status: wip
+scope: side
+year: 2026
+order: 0
+facts:
+  - Two releases compared over the same minutes, per group of users
+  - Every bug proved by a Playwright test, run 5 times on each build
+  - Three services and one PostgreSQL database, on a single machine
+story:
+  problem: "A release can break an export while the API returns 200: no exception, no alert, and a user without their file."
+  decision: "Count completed tasks rather than requests, and ask for two proofs before closing a case: the test and production."
+  result: "On a demo app, CI replays the whole loop: broken release, case proved, fixed, then closed in 13 minutes. No real traffic yet."
+tags: [Rust, PostgreSQL, Playwright, OpenTelemetry, Next.js, Docker Compose]
+post: livehound
+---
+import Checklist from '../../../components/Checklist.astro';
+import LivehoundFigure from '../../../components/LivehoundFigure.astro';
+
+## Context
+
+LiveHound starts from a fairly simple observation: a classic SLI counts requests, while the user is trying to get a task done. If the API returns 200 and the browser hangs right after, monitoring considers that all is well and nobody is told. So I started building a tool that measures the task itself (an export for example), compares each new release with the previous one, and only closes a case once the affected group can do it again.
+
+Although the whole loop works, it is still a project in progress: the repo is private, and the only traffic it has measured is that of my demo app, broken on purpose. I tell the whole story, with the bug, the numbers and the diagrams, in [the article](/blog/livehound).
+
+## Architecture
+
+<LivehoundFigure
+  name="system"
+  alt="Diagram: on your side, the web app, CI, the runner and the team. On LiveHound’s side, the API, the console, PostgreSQL and the worker. The app sends its events with the lh_ingest_ key, CI its deployments with lh_deploy_, the runner asks for work with lh_runner_, and the team opens the console with lh_member_. Every connection starts on your side."
+  caption="Each key has a single use, and every connection starts on the customer’s side."
+/>
+
+## The choices, and what they cost
+
+### The runner stays with the customer
+
+Proving a bug means building and running someone else’s code. Rather than doing that on LiveHound’s servers, the runner sits where the code already is (in the team’s CI for example) and comes asking whether there is a test to run, so LiveHound needs no access to the repo. The price: it is up to the team to install that runner and to provide the Playwright test.
+
+### PostgreSQL as the only queue
+
+My first version on paper used SQS, with an outbox and a dead-letter queue. But for a few jobs a day, a `SKIP LOCKED` in PostgreSQL is more than enough, and a case’s state goes in the same transaction as the work it asks for. In return, everything depends on that database: if it goes down, LiveHound stops with it.
+
+### Thresholds rather than an AI model
+
+Detection relies only on counts and thresholds: at least 100 outcomes per release over 10 minutes, twice as many failures and a 5-point gap. So you can always explain why a case opened. However, an app with little traffic will not reach those thresholds, and LiveHound will show "Too quiet to judge" rather than take a guess.
+
+## Where I am
+
+<Checklist
+  items={[
+    { done: true, text: 'Browser SDK, deployments reported by CI, OpenTelemetry events' },
+    { done: true, text: 'Detection per release and per group of users' },
+    { done: true, text: 'Proof on the real builds with the team’s own Playwright test' },
+    { done: true, text: 'Verification after the fix, reopening and rollback included' },
+    { done: true, text: 'Console, and everything on one machine with Docker Compose' },
+    { done: false, text: 'Writing the patch and opening the pull request' },
+    { done: false, text: 'Spotting a regression in a single browser' },
+    { done: false, text: 'Signing in with GitHub or Google, instead of one key per person' },
+    { done: false, text: 'A security review by someone else' },
+    { done: false, text: 'Real traffic' },
+  ]}
+/>
+
+I can’t say yet whether my thresholds are set right: they hold on traffic I wrote myself, and only the traffic of a real app can confirm it.

@@ -128,6 +128,7 @@ type Shape = { pos: Float32Array; shade: Float32Array; focus?: [x, y, z]; mark?:
 | --- | --- | --- |
 | `cloud` | `cloudShape` | 30 puffs (spheres) on an ellipse, flat base cut at y = 1.25, points mostly on puff surfaces, those hidden inside another puff dropped at 90%; shade rises with height |
 | `cert:<icon>:<code>` | `certShape` | SVG path from `src/lib/cert-icons.ts` rasterized and extruded (scale 2.6, depth 0.32, lift 1.95), the code below in the mono font (scale 1.5, depth 0.12) |
+| `project:livehound` | `houndShape` (`hound.ts`) | The LiveHound mark inflated into a bust: half thickness is a dome over the distance to the outline, blurred, with the ear and collar raised; the dark coat goes below shade 0 and takes 35% fewer points, markings at 1.2, collar at 3.2 so it glows; mirrored to face the text |
 | `project:fissure` | `fissureShape` | Monolith 1.3 × 3.1 × 0.55 split by `crack(y)` (three sines), halves leaning apart, crack walls at shade 1, a plinth box |
 | `project:vllm-eks` | `gpuShape` | Graphics card: shroud face with two fan openings, 9 swept blades per fan, hubs, 52 heatsink fins, a light bar at shade 1.2, PCIe bracket with ports and vents cut out, gold fingers at 1.15, power connector; tilted back 0.1 rad |
 | `project:tenkaichi` | `padShape` | Controller outline in Bézier curves, buttons cut with `destination-out`, extruded |

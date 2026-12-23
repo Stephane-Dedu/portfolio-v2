@@ -235,6 +235,11 @@ const copy = {
                   <a href={localize(lang, `/projects/${slug}`)} class="text-fg transition-colors hover:text-accent">
                     {copy.caseStudy} →
                   </a>
+                  {p.post && (
+                    <a href={localize(lang, `/blog/${p.post}`)} class="text-muted transition-colors hover:text-fg">
+                      {t('project.writeup')} →
+                    </a>
+                  )}
                   {p.links.map((link) => (
                     <a href={link.href} target="_blank" rel="noopener" class="text-muted transition-colors hover:text-fg">
                       {link.label} ↗

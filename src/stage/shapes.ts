@@ -5,6 +5,7 @@
 
 import { CERT_ICONS } from '../lib/cert-icons';
 import type { CertIconName } from '../lib/site';
+import { houndShape } from './hound';
 import { timelineShape, type Step } from './timeline';
 
 /**
@@ -496,6 +497,7 @@ function puddleShape(n: number): Shape {
 // ---------- Registry ----------
 
 const PROJECTS: Record<string, (n: number) => Shape> = {
+  livehound: houndShape,
   fissure: fissureShape,
   'vllm-eks': gpuShape,
   tenkaichi: padShape,
