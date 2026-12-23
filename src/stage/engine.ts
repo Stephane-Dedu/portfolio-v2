@@ -337,7 +337,7 @@ class Stage {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     // The framing depends on the aspect: place the sculpture again
-    if (this.target && this.particles) this.applyPose(this.target);
+    if (this.target && this.particles) this.applyPose(this.target, this.reduce.matches);
     if (this.reduce.matches) this.render();
   }
 
@@ -422,12 +422,8 @@ class Stage {
     if (next !== this.target) {
       this.target = next;
       this.particles.setShape(this.shapeFor(next), -100);
-      const pose = this.poseFor(next);
-      Object.assign(this.lever, pose);
+      this.applyPose(next, true);
       this.particles.rain.value = 0;
-      const [fx, , fz] = this.shapeFor(next).focus ?? [0, 0, 0];
-      this.particles.pivot.value.set(fx, 0, fz);
-      this.particles.anchor.value.set(-fx, 0, -fz);
       this.leader.set(next.label, this.markOf(next), next.side, 'instant');
     }
     this.step(0);

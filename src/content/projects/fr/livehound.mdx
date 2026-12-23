@@ -1,0 +1,69 @@
+---
+title: LiveHound
+summary: Un outil qui trouve les bugs de release que les utilisateurs subissent sans qu’aucune erreur n’apparaisse, les prouve sur les vrais builds, puis vérifie que la correction a réellement marché.
+status: wip
+scope: side
+year: 2026
+order: 0
+facts:
+  - Deux releases comparées sur les mêmes minutes, par groupe d’utilisateurs
+  - Chaque bug prouvé par un test Playwright, lancé 5 fois sur chaque build
+  - Trois services et une base PostgreSQL, sur une seule machine
+story:
+  problem: "Une release peut casser un export alors que l’API répond 200 : ni exception, ni alerte, et un utilisateur sans son fichier."
+  decision: "Compter les tâches réussies plutôt que les requêtes, et demander deux preuves avant de fermer un cas : le test et la production."
+  result: "Sur une app de démo, la CI rejoue toute la boucle : release cassée, cas prouvé, corrigé puis fermé en 13 minutes. Pas encore de vrai trafic."
+tags: [Rust, PostgreSQL, Playwright, OpenTelemetry, Next.js, Docker Compose]
+post: livehound
+---
+import Checklist from '../../../components/Checklist.astro';
+import LivehoundFigure from '../../../components/LivehoundFigure.astro';
+
+## Le contexte
+
+LiveHound part d’un constat assez simple : un SLI classique compte des requêtes, alors que l’utilisateur, lui, essaie de faire une tâche. Si l’API répond 200 et que le navigateur reste bloqué juste après, le monitoring considère que tout va bien et personne n’est prévenu. Je me suis donc lancé dans un outil qui mesure la tâche elle-même (un export par exemple), compare chaque nouvelle release à la précédente, et ne ferme un cas que lorsque le groupe touché y arrive de nouveau.
+
+Bien que la boucle complète fonctionne, c’est encore un projet en cours : le repo est privé, et le seul trafic qu’il a mesuré est celui de mon app de démo, cassée volontairement. Je raconte le tout en détail, avec le bug, les chiffres et les schémas, dans [l’article](/fr/blog/livehound).
+
+## L’architecture
+
+<LivehoundFigure
+  name="system"
+  lang="fr"
+  alt="Schéma : chez vous, l’app web, la CI, le runner et l’équipe. Côté LiveHound, l’API, la console, PostgreSQL et le worker. L’app envoie ses événements avec la clé lh_ingest_, la CI ses déploiements avec lh_deploy_, le runner demande du travail avec lh_runner_, et l’équipe ouvre la console avec lh_member_. Toutes les connexions partent de chez vous."
+  caption="Chaque clé n’a qu’un usage, et toutes les connexions partent de chez le client."
+/>
+
+## Les choix, et ce qu’ils coûtent
+
+### Le runner reste chez le client
+
+Pour prouver un bug, il faut construire et lancer le code de quelqu’un d’autre. Plutôt que de le faire sur les serveurs de LiveHound, le runner tourne là où le code est déjà (dans la CI de l’équipe par exemple) et vient demander s’il y a un test à lancer, donc LiveHound n’a besoin d’aucun accès au repo. Le prix à payer : c’est à l’équipe d’installer ce runner et de fournir le test Playwright.
+
+### PostgreSQL comme seule queue
+
+Ma première version sur papier utilisait SQS, avec un outbox et une dead-letter queue. Mais pour quelques jobs par jour, un `SKIP LOCKED` dans PostgreSQL suffit largement, et l’état d’un cas part dans la même transaction que le travail qu’il demande. En contrepartie, tout dépend de cette base : si elle tombe, LiveHound s’arrête avec elle.
+
+### Des seuils plutôt qu’un modèle d’IA
+
+La détection repose uniquement sur des comptes et des seuils : au moins 100 résultats par release sur 10 minutes, deux fois plus d’échecs et 5 points d’écart. On peut donc toujours expliquer pourquoi un cas s’est ouvert. Cependant, une app avec peu de trafic n’atteindra pas ces seuils, et LiveHound affichera « Too quiet to judge » plutôt que de se prononcer.
+
+## Où j’en suis
+
+<Checklist
+  lang="fr"
+  items={[
+    { done: true, text: 'SDK navigateur, déploiements reportés par la CI, événements OpenTelemetry' },
+    { done: true, text: 'Détection par release et par groupe d’utilisateurs' },
+    { done: true, text: 'Preuve sur les vrais builds avec le test Playwright de l’équipe' },
+    { done: true, text: 'Vérification après le fix, réouverture et rollback compris' },
+    { done: true, text: 'Console, et tout sur une machine avec Docker Compose' },
+    { done: false, text: 'Écrire le patch et ouvrir la pull request' },
+    { done: false, text: 'Repérer une régression propre à un seul navigateur' },
+    { done: false, text: 'Connexion avec GitHub ou Google, au lieu d’une clé par personne' },
+    { done: false, text: 'Une revue de sécurité par quelqu’un d’autre' },
+    { done: false, text: 'Du vrai trafic' },
+  ]}
+/>
+
+Je ne peux pas encore dire si mes seuils sont bien réglés : ils tiennent sur un trafic que j’ai écrit moi-même, et seul le trafic d’une vraie app pourra le confirmer.

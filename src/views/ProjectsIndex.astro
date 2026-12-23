@@ -120,6 +120,11 @@ const live = lang === 'fr' ? 'en ligne' : 'live';
                         <a href={href} class="text-fg transition-colors hover:text-accent">
                           {t('row.read')} →
                         </a>
+                        {p.post && (
+                          <a href={localize(lang, `/blog/${p.post}`)} class="text-muted transition-colors hover:text-fg">
+                            {t('project.writeup')} →
+                          </a>
+                        )}
                         {p.links.map((link) => (
                           <a href={link.href} target="_blank" rel="noopener" class="text-muted transition-colors hover:text-fg">
                             {link.label} ↗

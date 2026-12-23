@@ -16,6 +16,33 @@ const marker = `arrow-${slug}`;
   </defs>
 
   {
+    slug === 'livehound' && (
+      <>
+        <rect class="node" x="4" y="22" width="92" height="28" rx="5" />
+        <text class="t" x="50" y="40">web app · sdk</text>
+        <rect class="node" x="4" y="90" width="92" height="28" rx="5" />
+        <text class="t" x="50" y="108">runner</text>
+        <path class="edge" d="M96 36 C114 36 114 62 130 62" marker-end={`url(#${marker})`} />
+        <path class="edge" d="M96 104 C114 104 114 78 130 78" marker-end={`url(#${marker})`} />
+        <rect class="node key" x="132" y="48" width="58" height="44" rx="5" />
+        <text class="t strong" x="161" y="66">api</text>
+        <text class="t small" x="161" y="82">rust</text>
+        <path class="edge" d="M190 70 H214" marker-end={`url(#${marker})`} />
+        <rect class="node" x="216" y="48" width="72" height="44" rx="5" />
+        <text class="t" x="252" y="66">postgresql</text>
+        <text class="t small" x="252" y="82">data + queue</text>
+        <path class="edge" d="M306 36 C294 36 270 30 258 46" marker-end={`url(#${marker})`} />
+        <rect class="node key" x="306" y="22" width="50" height="28" rx="5" />
+        <text class="t strong" x="331" y="40">worker</text>
+        <rect class="node" x="306" y="90" width="50" height="28" rx="5" />
+        <text class="t" x="331" y="108">console</text>
+        <path class="edge" d="M306 104 H161 V94" marker-end={`url(#${marker})`} />
+        <text class="t small start" x="132" y="134">detect · prove · verify · one machine</text>
+      </>
+    )
+  }
+
+  {
     slug === 'fissure' && (
       <>
         <rect class="node" x="10" y="57" width="62" height="26" rx="13" />
